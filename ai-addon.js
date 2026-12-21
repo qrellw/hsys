@@ -1046,6 +1046,14 @@
             };
           }
         }
+        if (ROUTE.tab === 'plan') {
+          return {
+            key: `plan:${ROUTE.sid}`,
+            label: `🗓️ Kế hoạch ôn: ${s.name}`,
+            canUnpin: false,
+            text: `Đang xem Kế hoạch ôn tập môn ${s.name} (${s.code || ''}). Hình thức thi: ${(s.examInfo && s.examInfo.format) || ''}. Ngày thi: ${(s.examInfo && s.examInfo.examDate) || 'chưa đặt'}.`,
+          };
+        }
         return {
           key: `subj:${ROUTE.sid}:${ROUTE.tab}`,
           label: `${s.icon || '📘'} Môn: ${s.name}`,

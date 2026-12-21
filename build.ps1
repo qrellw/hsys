@@ -1,9 +1,19 @@
-﻿$ErrorActionPreference = 'Stop'
+﻿param(
+  [string]$SourceFile = ''
+)
+
+$ErrorActionPreference = 'Stop'
 
 $appDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $rootDir = Split-Path -Parent $appDir
 
-$srcPath = Join-Path $rootDir 'index (3).html'
+if ($SourceFile) {
+  $srcPath = if ([System.IO.Path]::IsPathRooted($SourceFile)) { $SourceFile } else { Join-Path $rootDir $SourceFile }
+} else {
+  $defaultNew = Join-Path $rootDir 'index.html'
+  $defaultOld = Join-Path $rootDir 'index (3).html'
+  $srcPath = if (Test-Path -LiteralPath $defaultNew) { $defaultNew } else { $defaultOld }
+}
 $cssPath = Join-Path $appDir 'ai-addon.css'
 $jsPath  = Join-Path $appDir 'ai-addon.js'
 $outPath = Join-Path $appDir 'index.html'
@@ -25,7 +35,7 @@ $js   = [System.IO.File]::ReadAllText($jsPath, $utf8NoBom)
 
 $headIdx = $html.LastIndexOf('</head>', [System.StringComparison]::OrdinalIgnoreCase)
 if ($headIdx -lt 0) {
-  throw 'Không tìm thấy thẻ </head> trong index (3).html'
+  throw "Không tìm thấy thẻ </head> trong $srcPath"
 }
 
 $styleTag = "`r`n<style id=""ai-addon-style"">`r`n$css`r`n</style>`r`n"
@@ -33,7 +43,7 @@ $html = $html.Insert($headIdx, $styleTag)
 
 $bodyIdx = $html.LastIndexOf('</body>', [System.StringComparison]::OrdinalIgnoreCase)
 if ($bodyIdx -lt 0) {
-  throw 'Không tìm thấy thẻ </body> trong index (3).html'
+  throw "Không tìm thấy thẻ </body> trong $srcPath"
 }
 
 $scriptTag = "`r`n<script id=""ai-addon-script"">`r`n$js`r`n</script>`r`n"
@@ -41,4 +51,4 @@ $html = $html.Insert($bodyIdx, $scriptTag)
 
 [System.IO.File]::WriteAllText($outPath, $html, $utf8NoBom)
 $bytes = (Get-Item -LiteralPath $outPath).Length
-Write-Host "Build thành công: $outPath ($bytes bytes)"
+Write-Host "Build thành công từ '$(Split-Path -Leaf $srcPath)' -> $outPath ($bytes bytes)"
