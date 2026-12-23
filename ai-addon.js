@@ -2,25 +2,14 @@
   'use strict';
 
   /* ============================== 1. CẤU HÌNH & CHẾ ĐỘ VERCEL PROXY ============================== */
-  const KEY_AI_CONFIG = 'onthi.v1.aiConfig';
+  const KEY_AI_CONFIG = 'onthi.v1.deepseekConfig';
   const KEY_AI_QUIZ_CACHE = 'onthi.v1.aiQuizCache';
   const KEY_SIDEBAR_COLLAPSED = 'onthi.v1.sidebarCollapsed';
-  const MODEL_CHAIN = [
-    'gemini-3.5-flash-lite',
-    'gemini-3.1-flash-lite',
-    'gemini-3-flash-preview',
-    'gemini-3.8-flash',
-    'gemini-3.6-flash',
-    'gemini-4-hydrogen',
-  ];
-  const PRIMARY_MODEL = MODEL_CHAIN[0];
-  let ACTIVE_MODEL = PRIMARY_MODEL;
-  const PROXY_ENDPOINT = '/api/gemini';
-  const INTERACTIONS_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions';
+  const FIXED_MODEL = 'deepseek-flash';
+  const PROXY_ENDPOINT = '/api/ai';
+  const DEEPSEEK_ENDPOINT = 'https://api.deepseek.com/v1/chat/completions';
   const KEY_COOLDOWN_MS = 60000;
-  const MODEL_COOLDOWN_MS = 120000;
-  const MODEL_NOT_FOUND_COOLDOWN_MS = 600000;
-  const ATTEMPT_TIMEOUT_MS = 25000;
+  const ATTEMPT_TIMEOUT_MS = 30000;
   const IS_HTTP_ORIGIN = /^https?:$/i.test(window.location.protocol);
 
   const QUICK_PROMPTS = [
@@ -30,11 +19,10 @@
     { label: 'Dễ nhầm chỗ nào?', prompt: 'Trong phần này sinh viên hay nhầm lẫn hoặc mất điểm ở những bẫy nào khi làm bài thi? Liệt kê rõ cách phân biệt.' },
   ];
 
-  // Trạng thái xoay vòng & cooldown key/model (cho chế độ tự nhập key offline file://)
+  // Trạng thái xoay vòng & cooldown key (cho chế độ tự nhập key offline file://)
   const KEY_POOL_STATE = {
     rrIndex: 0,
     cooldownUntil: {},
-    modelCooldownUntil: {},
     badKeys: {},
   };
 
@@ -47,11 +35,6 @@
     open: false,
     sending: false,
     messages: [], // [{ id, role: 'user'|'assistant'|'error', text }]
-    previousInteractionId: null,
-    lastContextKey: '',
-    lastKeySlot: null,
-    lastUsedKey: null,
-    lastModel: null,
     focusedSection: null, // { sid, lid, secIdx, title, text } | null
     draft: '',
   };
@@ -74,7 +57,6 @@
   function resetPoolState() {
     KEY_POOL_STATE.rrIndex = 0;
     KEY_POOL_STATE.cooldownUntil = {};
-    KEY_POOL_STATE.modelCooldownUntil = {};
     KEY_POOL_STATE.badKeys = {};
   }
 
@@ -96,7 +78,7 @@
 
     return {
       apiKeys,
-      model: PRIMARY_MODEL,
+      model: FIXED_MODEL,
     };
   }
 
@@ -108,7 +90,7 @@
       } else {
         localStorage.setItem(KEY_AI_CONFIG, JSON.stringify({
           apiKeys: cleanKeys,
-          model: PRIMARY_MODEL,
+          model: FIXED_MODEL,
         }));
       }
       resetPoolState();
@@ -190,110 +172,23 @@
     applySidebarCollapsed(next);
   }
 
-  /* ============================== 2. GEMINI CLIENT (PROXY VERCEL + BYOK) ============================== */
-  const QUIZ_JSON_SCHEMA = {
-    type: 'object',
-    properties: {
-      questions: {
-        type: 'array',
-        items: {
-          type: 'object',
-          properties: {
-            question: { type: 'string' },
-            options: {
-              type: 'array',
-              items: { type: 'string' },
-            },
-            correctIndex: { type: 'integer' },
-            explanation: { type: 'string' },
-          },
-          required: ['question', 'options', 'correctIndex', 'explanation'],
-        },
-      },
-    },
-    required: ['questions'],
-  };
-
-  function extractInteractionText(data) {
-    if (!data || typeof data !== 'object') return '';
-    if (typeof data.output_text === 'string' && data.output_text.trim()) {
-      return data.output_text.trim();
-    }
-    const texts = [];
-    if (Array.isArray(data.steps)) {
-      data.steps.forEach((step) => {
-        if (!step || typeof step !== 'object') return;
-        if (step.type === 'model_output' && Array.isArray(step.content)) {
-          step.content.forEach((part) => {
-            if (part && part.type === 'text' && typeof part.text === 'string') {
-              texts.push(part.text);
-            }
-          });
-        } else if (step.type === 'text' && typeof step.text === 'string') {
-          texts.push(step.text);
-        }
-      });
-    }
-    if (!texts.length && Array.isArray(data.outputs)) {
-      data.outputs.forEach((out) => {
-        if (out && out.type === 'text' && typeof out.text === 'string') {
-          texts.push(out.text);
-        }
-      });
-    }
-    return texts.join('\n').trim();
-  }
-
-  function formatApiError(status, bodyText, modelName) {
+  /* ============================== 2. DEEPSEEK CLIENT (PROXY VERCEL + BYOK) ============================== */
+  function formatApiError(status, bodyText) {
     let msg = '';
     try {
       const parsed = JSON.parse(bodyText);
       if (parsed && parsed.error && parsed.error.message) msg = parsed.error.message;
       else if (parsed && typeof parsed.error === 'string') msg = parsed.error;
     } catch (e) { /* ignore */ }
-    if (status === 400 && /API key|API_KEY/i.test(msg)) return 'API key không hợp lệ: ' + msg;
-    if (status === 401 || status === 403) return 'Không có quyền truy cập hoặc key bị từ chối (' + (msg || status) + ').';
-    if (status === 404) return `Không tìm thấy model ${modelName || PRIMARY_MODEL} hoặc endpoint.`;
-    if (status === 429) return 'Vượt quá giới hạn lượt gọi (429).';
-    return msg ? `Lỗi Gemini API (${status}): ${msg}` : `Lỗi Gemini API (HTTP ${status}).`;
+    if (status === 401 || status === 403) return 'API key DeepSeek không hợp lệ hoặc bị từ chối (' + (msg || status) + ').';
+    if (status === 402) return 'Tài khoản DeepSeek hết số dư (402).';
+    if (status === 429) return 'Vượt quá giới hạn lượt gọi DeepSeek (429).';
+    return msg ? `Lỗi DeepSeek API (${status}): ${msg}` : `Lỗi DeepSeek API (HTTP ${status}).`;
   }
 
-  function isInvalidKeyError(status, message) {
-    if (status === 401 || status === 403) return true;
-    if (status === 400 && /API key|API_KEY|invalid.*key|unregistered|permission/i.test(message || '')) return true;
-    return false;
-  }
-
-  function pickModelOrder(preferredModel = null) {
-    const now = Date.now();
-    const healthy = [];
-    const cooldown = [];
-
-    MODEL_CHAIN.forEach((m) => {
-      if ((KEY_POOL_STATE.modelCooldownUntil[m] || 0) > now) {
-        cooldown.push(m);
-      } else {
-        healthy.push(m);
-      }
-    });
-
-    cooldown.sort((a, b) => (KEY_POOL_STATE.modelCooldownUntil[a] || 0) - (KEY_POOL_STATE.modelCooldownUntil[b] || 0));
-    const ordered = [...healthy, ...cooldown];
-
-    if (preferredModel && MODEL_CHAIN.includes(preferredModel) && (KEY_POOL_STATE.modelCooldownUntil[preferredModel] || 0) <= now) {
-      const idx = ordered.indexOf(preferredModel);
-      if (idx > 0) {
-        ordered.splice(idx, 1);
-        ordered.unshift(preferredModel);
-      }
-    }
-
-    return ordered;
-  }
-
-  function pickKeyOrder(keys, model, preferredKey = null) {
+  function pickKeyOrder(keys) {
     const n = keys.length;
-    if (!n) return { items: [], allBad: true };
+    if (!n) return [];
     const now = Date.now();
     const startIdx = ((KEY_POOL_STATE.rrIndex % n) + n) % n;
     const rotated = [];
@@ -307,56 +202,38 @@
     const bad = [];
 
     rotated.forEach((item) => {
-      const cdKey = `${item.key}|${model}`;
       if (KEY_POOL_STATE.badKeys[item.key]) {
         bad.push(item);
-      } else if ((KEY_POOL_STATE.cooldownUntil[cdKey] || 0) > now) {
+      } else if ((KEY_POOL_STATE.cooldownUntil[item.key] || 0) > now) {
         cooldown.push(item);
       } else {
         healthy.push(item);
       }
     });
 
-    cooldown.sort((a, b) => (KEY_POOL_STATE.cooldownUntil[`${a.key}|${model}`] || 0) - (KEY_POOL_STATE.cooldownUntil[`${b.key}|${model}`] || 0));
-
-    let ordered = [...healthy, ...cooldown];
-    if (preferredKey) {
-      const prefIdx = ordered.findIndex((item) => item.key === preferredKey);
-      const prefCdKey = `${preferredKey}|${model}`;
-      if (prefIdx > 0 && !KEY_POOL_STATE.badKeys[preferredKey] && (KEY_POOL_STATE.cooldownUntil[prefCdKey] || 0) <= now) {
-        const [prefItem] = ordered.splice(prefIdx, 1);
-        ordered.unshift(prefItem);
-      }
-    } else if (healthy.length) {
+    cooldown.sort((a, b) => (KEY_POOL_STATE.cooldownUntil[a.key] || 0) - (KEY_POOL_STATE.cooldownUntil[b.key] || 0));
+    if (healthy.length) {
       KEY_POOL_STATE.rrIndex = (startIdx + 1) % n;
     }
 
-    if (!ordered.length) return { items: bad, allBad: true };
-    return { items: ordered, allBad: false };
+    const ordered = [...healthy, ...cooldown];
+    return ordered.length ? ordered : bad;
   }
 
   async function callViaServerProxy({
     input,
+    messages,
     systemInstruction,
-    previousInteractionId,
-    responseFormat,
-    preferredKeySlot,
-    preferredModel,
-    onKeySwitchFallbackInput,
+    jsonMode,
   }) {
-    const payload = {
-      input,
-    };
-    if (systemInstruction) payload.system_instruction = systemInstruction;
-    if (previousInteractionId) {
-      payload.previous_interaction_id = previousInteractionId;
-      if (typeof onKeySwitchFallbackInput === 'function') {
-        payload.fallback_input = onKeySwitchFallbackInput();
-      }
+    const payload = {};
+    if (Array.isArray(messages) && messages.length) {
+      payload.messages = messages;
+    } else {
+      payload.input = input;
     }
-    if (Number.isInteger(preferredKeySlot)) payload.preferred_key_slot = preferredKeySlot;
-    if (preferredModel) payload.preferred_model = preferredModel;
-    if (responseFormat) payload.response_format = responseFormat;
+    if (systemInstruction) payload.system_instruction = systemInstruction;
+    if (jsonMode) payload.json_mode = true;
 
     let res;
     try {
@@ -366,7 +243,7 @@
         body: JSON.stringify(payload),
       });
     } catch (netErr) {
-      throw new Error('Không kết nối được tới máy chủ Vercel (/api/gemini).');
+      throw new Error('Không kết nối được tới máy chủ Vercel (/api/ai).');
     }
 
     const rawText = await res.text();
@@ -376,7 +253,7 @@
     } catch (e) { /* ignore */ }
 
     if (!res.ok) {
-      const msg = (data && typeof data.error === 'string') ? data.error : formatApiError(res.status, rawText, preferredModel || PRIMARY_MODEL);
+      const msg = (data && typeof data.error === 'string') ? data.error : formatApiError(res.status, rawText);
       const err = new Error(msg);
       err.status = res.status;
       err.rawBody = rawText;
@@ -387,15 +264,11 @@
       throw new Error('Server proxy không trả về nội dung văn bản.');
     }
 
-    const usedModel = data.model ? String(data.model) : PRIMARY_MODEL;
-    ACTIVE_MODEL = usedModel;
-
     return {
       id: data.id || null,
       text: data.text,
       raw: data,
-      model: usedModel,
-      rerouted: !!data.rerouted,
+      model: data.model || FIXED_MODEL,
       keySlot: typeof data.keySlot === 'number' ? data.keySlot : null,
       keyIndex: typeof data.keySlot === 'number' ? data.keySlot + 1 : 1,
       totalKeys: data.totalKeys || null,
@@ -406,164 +279,137 @@
   async function callDirectByok({
     keys,
     input,
+    messages,
     systemInstruction,
-    previousInteractionId,
-    responseFormat,
-    preferredKey,
-    preferredModel,
-    onKeySwitchFallbackInput,
+    jsonMode,
   }) {
-    const candidateModels = pickModelOrder(preferredModel);
-    const triedModels = new Set();
+    const candidates = pickKeyOrder(keys);
     let lastError = null;
+    let triedCount = 0;
 
-    for (let mi = 0; mi < candidateModels.length; mi++) {
-      const model = candidateModels[mi];
-      triedModels.add(model);
-
-      const { items: candidates, allBad } = pickKeyOrder(keys, model, preferredKey);
-      let triedCount = 0;
-
-      for (let i = 0; i < candidates.length; i++) {
-        const { key: apiKey, keyNum } = candidates[i];
-        triedCount++;
-
-        const canReusePrev = !!previousInteractionId
-          && (!preferredKey || apiKey === preferredKey)
-          && (!preferredModel || model === preferredModel);
-        const effectiveInput = (!canReusePrev && previousInteractionId && typeof onKeySwitchFallbackInput === 'function')
-          ? onKeySwitchFallbackInput()
-          : input;
-
-        const body = {
-          model,
-          input: effectiveInput,
-        };
-        if (systemInstruction) body.system_instruction = systemInstruction;
-        if (canReusePrev) body.previous_interaction_id = previousInteractionId;
-        if (responseFormat) body.response_format = responseFormat;
-
-        let res;
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), ATTEMPT_TIMEOUT_MS);
-        try {
-          res = await fetch(INTERACTIONS_ENDPOINT, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': apiKey,
-            },
-            body: JSON.stringify(body),
-            signal: controller.signal,
-          });
-        } catch (netErr) {
-          const isAbort = netErr && (netErr.name === 'AbortError' || /abort/i.test(String(netErr.message || '')));
-          if (isAbort) {
-            KEY_POOL_STATE.modelCooldownUntil[model] = Date.now() + MODEL_COOLDOWN_MS;
-            lastError = new Error(`Model ${model} phản hồi quá lâu (timeout).`);
-            lastError.status = 504;
-            break;
-          }
-          throw new Error('Không kết nối được tới máy chủ Google AI (kiểm tra mạng hoặc trình chặn quảng cáo).');
-        } finally {
-          clearTimeout(timeoutId);
+    const apiMessages = [];
+    if (systemInstruction) {
+      apiMessages.push({ role: 'system', content: systemInstruction });
+    }
+    if (Array.isArray(messages) && messages.length) {
+      messages.forEach((m) => {
+        if (m && (m.role === 'user' || m.role === 'assistant') && m.content) {
+          apiMessages.push({ role: m.role, content: String(m.content) });
         }
+      });
+    } else if (input) {
+      apiMessages.push({ role: 'user', content: String(input) });
+    }
 
-        const rawText = await res.text();
-        if (!res.ok) {
-          const msg = formatApiError(res.status, rawText, model);
-          const err = new Error(msg);
-          err.status = res.status;
-          err.rawBody = rawText;
+    const body = {
+      model: FIXED_MODEL,
+      messages: apiMessages,
+      thinking: { type: 'disabled' },
+    };
+    if (jsonMode) {
+      body.response_format = { type: 'json_object' };
+    }
 
-          if (res.status >= 500) {
-            KEY_POOL_STATE.modelCooldownUntil[model] = Date.now() + MODEL_COOLDOWN_MS;
-            lastError = err;
-            break;
-          }
-          if (res.status === 404) {
-            KEY_POOL_STATE.modelCooldownUntil[model] = Date.now() + MODEL_NOT_FOUND_COOLDOWN_MS;
-            lastError = err;
-            break;
-          }
-          if (res.status === 429) {
-            KEY_POOL_STATE.cooldownUntil[`${apiKey}|${model}`] = Date.now() + KEY_COOLDOWN_MS;
-            lastError = err;
-            continue;
-          }
-          if (isInvalidKeyError(res.status, msg)) {
-            KEY_POOL_STATE.badKeys[apiKey] = msg;
-            lastError = err;
-            continue;
-          }
-          throw err;
+    for (let i = 0; i < candidates.length; i++) {
+      const { key: apiKey, keyNum } = candidates[i];
+      triedCount++;
+
+      let res;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), ATTEMPT_TIMEOUT_MS);
+      try {
+        res = await fetch(DEEPSEEK_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify(body),
+          signal: controller.signal,
+        });
+      } catch (netErr) {
+        const isAbort = netErr && (netErr.name === 'AbortError' || /abort/i.test(String(netErr.message || '')));
+        if (isAbort) {
+          KEY_POOL_STATE.cooldownUntil[apiKey] = Date.now() + KEY_COOLDOWN_MS;
+          lastError = new Error('DeepSeek API phản hồi quá lâu (timeout).');
+          lastError.status = 504;
+          continue;
         }
-
-        let data;
-        try {
-          data = JSON.parse(rawText);
-        } catch (e) {
-          KEY_POOL_STATE.modelCooldownUntil[model] = Date.now() + MODEL_COOLDOWN_MS;
-          lastError = new Error('Phản hồi từ Gemini API không phải JSON hợp lệ.');
-          break;
-        }
-
-        const text = extractInteractionText(data);
-        if (!text) {
-          KEY_POOL_STATE.modelCooldownUntil[model] = Date.now() + MODEL_COOLDOWN_MS;
-          lastError = new Error('Gemini không trả về nội dung văn bản.');
-          break;
-        }
-
-        ACTIVE_MODEL = model;
-        return {
-          id: data.id || null,
-          text,
-          raw: data,
-          model,
-          rerouted: model !== PRIMARY_MODEL,
-          usedKey: apiKey,
-          keyIndex: keyNum,
-          totalKeys: keys.length,
-          viaProxy: false,
-        };
+        throw new Error('Không kết nối được tới máy chủ DeepSeek (kiểm tra mạng hoặc trình chặn quảng cáo).');
+      } finally {
+        clearTimeout(timeoutId);
       }
 
-      if (allBad && triedCount === candidates.length) {
-        break;
+      const rawText = await res.text();
+      if (!res.ok) {
+        const msg = formatApiError(res.status, rawText);
+        const err = new Error(msg);
+        err.status = res.status;
+        err.rawBody = rawText;
+
+        if (res.status === 401 || res.status === 402 || res.status === 403) {
+          KEY_POOL_STATE.badKeys[apiKey] = msg;
+          lastError = err;
+          continue;
+        }
+        if (res.status === 429 || res.status >= 500) {
+          KEY_POOL_STATE.cooldownUntil[apiKey] = Date.now() + KEY_COOLDOWN_MS;
+          lastError = err;
+          continue;
+        }
+        throw err;
       }
-      if (keys.every((k) => !!KEY_POOL_STATE.badKeys[k])) {
-        break;
+
+      let data;
+      try {
+        data = JSON.parse(rawText);
+      } catch (e) {
+        lastError = new Error('Phản hồi từ DeepSeek API không phải JSON hợp lệ.');
+        continue;
       }
+
+      const choice = data && Array.isArray(data.choices) ? data.choices[0] : null;
+      const text = choice && choice.message && typeof choice.message.content === 'string'
+        ? choice.message.content.trim()
+        : '';
+      if (!text) {
+        lastError = new Error('DeepSeek không trả về nội dung văn bản.');
+        continue;
+      }
+
+      return {
+        id: data.id || null,
+        text,
+        raw: data,
+        model: data.model || FIXED_MODEL,
+        keyIndex: keyNum,
+        totalKeys: keys.length,
+        viaProxy: false,
+      };
     }
 
     const reason = lastError ? lastError.message : 'Không rõ nguyên nhân.';
-    const finalErr = new Error(`Đã thử ${triedModels.size}/${MODEL_CHAIN.length} model (${Array.from(triedModels).join(', ')}) với ${keys.length} key nhưng đều thất bại: ${reason}`);
+    const finalErr = new Error(keys.length > 1
+      ? `Đã thử ${triedCount}/${keys.length} key DeepSeek nhưng đều thất bại: ${reason}`
+      : reason);
     if (lastError && lastError.status) finalErr.status = lastError.status;
     throw finalErr;
   }
 
-  async function callGeminiInteraction({
+  async function callAi({
     input,
+    messages,
     systemInstruction,
-    previousInteractionId,
-    responseFormat,
-    preferredKeySlot,
-    preferredKey,
-    preferredModel,
+    jsonMode,
     keysOverride,
-    onKeySwitchFallbackInput,
   }) {
     if (Array.isArray(keysOverride) && keysOverride.length > 0) {
       return callDirectByok({
         keys: parseKeyList(keysOverride),
         input,
+        messages,
         systemInstruction,
-        previousInteractionId,
-        responseFormat,
-        preferredKey,
-        preferredModel,
-        onKeySwitchFallbackInput,
+        jsonMode,
       });
     }
 
@@ -572,28 +418,22 @@
       return callDirectByok({
         keys: cfg.apiKeys,
         input,
+        messages,
         systemInstruction,
-        previousInteractionId,
-        responseFormat,
-        preferredKey,
-        preferredModel,
-        onKeySwitchFallbackInput,
+        jsonMode,
       });
     }
 
     if (IS_HTTP_ORIGIN) {
       return callViaServerProxy({
         input,
+        messages,
         systemInstruction,
-        previousInteractionId,
-        responseFormat,
-        preferredKeySlot,
-        preferredModel,
-        onKeySwitchFallbackInput,
+        jsonMode,
       });
     }
 
-    const err = new Error('Bạn đang mở file trực tiếp (file://) nên chưa có server proxy. Hãy dán API key cá nhân trong Cài đặt AI hoặc dùng bản deploy trên Vercel.');
+    const err = new Error('Bạn đang mở file trực tiếp (file://) nên chưa có server proxy. Hãy dán API key DeepSeek cá nhân trong Cài đặt AI hoặc dùng bản deploy trên Vercel.');
     err.code = 'NO_KEY';
     throw err;
   }
@@ -697,7 +537,7 @@
     return html;
   }
 
-  /* ============================== 4. TÍNH NĂNG 1: CÀI ĐẶT AI (VERCEL PROXY + BYOK) ============================== */
+  /* ============================== 4. TÍNH NĂNG 1: CÀI ĐẶT AI (DEEPSEEK PROXY + BYOK) ============================== */
   function openAiSettingsModal() {
     const cfg = loadAiConfig();
     const usingProxy = isUsingServerProxy();
@@ -706,17 +546,17 @@
 
     const statusBanner = usingProxy
       ? `<div class="rounded-xl bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 p-3.5 text-sm text-emerald-950 dark:text-emerald-100">
-          <div class="font-semibold mb-1">✅ Đang dùng Server Proxy (<code>/api/gemini</code>)</div>
-          <p class="text-xs leading-relaxed opacity-90">API key được bảo vệ an toàn trên server Vercel (biến môi trường <code>GEMINI_KEYS</code>), tự xoay vòng &amp; đổi key khi gặp giới hạn — mở từ máy nào cũng dùng được ngay mà không lộ key.</p>
+          <div class="font-semibold mb-1">✅ Đang dùng Server Proxy (<code>/api/ai</code>)</div>
+          <p class="text-xs leading-relaxed opacity-90">API key DeepSeek được bảo vệ an toàn trên server Vercel (biến môi trường <code>DEEPSEEK_API_KEY</code>) — mở từ máy nào cũng dùng được ngay mà không lộ key.</p>
         </div>`
       : cfg.apiKeys.length
         ? `<div class="rounded-xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-900 p-3.5 text-sm text-indigo-950 dark:text-indigo-100">
-            <div class="font-semibold mb-1">🔑 Đang dùng ${cfg.apiKeys.length} key cá nhân lưu trong trình duyệt</div>
-            <p class="text-xs leading-relaxed opacity-90">Key lưu riêng trong <code>localStorage</code> trên máy này. ${IS_HTTP_ORIGIN ? 'Để quay lại dùng key chung trên server Vercel, hãy xóa ô bên dưới và bấm Lưu.' : ''}</p>
+            <div class="font-semibold mb-1">🔑 Đang dùng ${cfg.apiKeys.length} key DeepSeek cá nhân lưu trong trình duyệt</div>
+            <p class="text-xs leading-relaxed opacity-90">Key lưu riêng trong <code>localStorage</code> trên máy này. ${IS_HTTP_ORIGIN ? 'Để quay lại dùng key trên server Vercel, hãy xóa ô bên dưới và bấm Lưu.' : ''}</p>
           </div>`
         : `<div class="rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 p-3.5 text-sm text-amber-950 dark:text-amber-100">
             <div class="font-semibold mb-1">⚠️ Đang mở file cục bộ (<code>file://</code>)</div>
-            <p class="text-xs leading-relaxed opacity-90">Ở chế độ mở file trực tiếp chưa có server Vercel, bạn cần dán API key Google AI Studio bên dưới để dùng AI (hoặc truy cập bản đã deploy trên Vercel).</p>
+            <p class="text-xs leading-relaxed opacity-90">Ở chế độ mở file trực tiếp chưa có server Vercel, bạn cần dán API key DeepSeek bên dưới để dùng AI (hoặc truy cập bản đã deploy trên Vercel).</p>
           </div>`;
 
     const body = `
@@ -724,12 +564,11 @@
         ${statusBanner}
 
         <div>
-          <div class="block text-sm font-medium mb-1">Model Gemini (tự động chuyển dự phòng)</div>
+          <div class="block text-sm font-medium mb-1">Model DeepSeek (cố định)</div>
           <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm">
-            <span class="font-mono font-semibold text-teal-700 dark:text-teal-300">${esc(ACTIVE_MODEL)}</span>
-            <span class="${C.chip} bg-slate-200/80 text-slate-700 dark:bg-slate-700 dark:text-slate-200">🔀 Tự động reroute</span>
+            <span class="font-mono font-semibold text-teal-700 dark:text-teal-300">${FIXED_MODEL}</span>
+            <span class="${C.chip} bg-slate-200/80 text-slate-700 dark:bg-slate-700 dark:text-slate-200">⚡ Effort: Off (thinking disabled)</span>
           </div>
-          <div class="mt-1.5 text-[11px] font-mono ${C.muted} leading-relaxed break-words">Thứ tự dự phòng: ${esc(MODEL_CHAIN.join(' → '))}</div>
         </div>
 
         <details ${usingProxy ? '' : 'open'} class="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5">
@@ -745,7 +584,7 @@
                 ${cfg.apiKeys.length ? `<button type="button" data-act="ai-clear-byok" class="${btn('Ghost')} !py-1 !px-2.5 text-xs">Xóa key riêng</button>` : ''}
               </div>
             </div>
-            <textarea id="ai-cfg-keys" rows="4" autocomplete="off" spellcheck="false" placeholder="Để trống = dùng Server Proxy (/api/gemini)&#10;Hoặc dán API key cá nhân (mỗi dòng 1 key)..." class="${C.input} font-mono text-xs ai-keys-masked">${esc(cfg.apiKeys.join('\n'))}</textarea>
+            <textarea id="ai-cfg-keys" rows="4" autocomplete="off" spellcheck="false" placeholder="Để trống = dùng Server Proxy (/api/ai)&#10;Hoặc dán API key DeepSeek cá nhân (sk-...)..." class="${C.input} font-mono text-xs ai-keys-masked">${esc(cfg.apiKeys.join('\n'))}</textarea>
           </div>
         </details>
 
@@ -762,7 +601,7 @@
       <button type="button" data-act="ai-test-key" id="ai-test-btn" class="${btn('Outline')}">🔌 Kiểm tra kết nối</button>
       <button type="button" data-act="ai-save-settings" class="${btn('Primary')}">💾 Lưu cài đặt</button>`;
 
-    openModal('🤖 Cài đặt AI (Gemini)', body, { wide: true, footer });
+    openModal('🤖 Cài đặt AI (DeepSeek)', body, { wide: true, footer });
 
     const keysEl = $('#ai-cfg-keys');
     if (keysEl) {
@@ -784,7 +623,7 @@
 
     if (!willUseProxy && !customKeys.length) {
       statusEl.className = 'text-sm rounded-xl p-3 bg-rose-50 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200';
-      statusEl.textContent = 'Đang mở bằng file:// và chưa nhập API key cá nhân nào.';
+      statusEl.textContent = 'Đang mở bằng file:// và chưa nhập API key DeepSeek cá nhân nào.';
       statusEl.classList.remove('hidden');
       return;
     }
@@ -792,19 +631,19 @@
     if (btnEl) btnEl.disabled = true;
     statusEl.className = 'text-sm rounded-xl p-3 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200';
     statusEl.textContent = willUseProxy
-      ? `Đang kiểm tra kết nối qua Server Proxy (/api/gemini · ưu tiên ${PRIMARY_MODEL}, tự reroute)…`
-      : `Đang kiểm tra kết nối trực tiếp (ưu tiên ${PRIMARY_MODEL}, ${customKeys.length} key cá nhân)…`;
+      ? `Đang kiểm tra kết nối qua Server Proxy (/api/ai · ${FIXED_MODEL}, effort off)…`
+      : `Đang kiểm tra kết nối trực tiếp tới ${FIXED_MODEL} (${customKeys.length} key cá nhân)…`;
     statusEl.classList.remove('hidden');
 
     try {
       const r = willUseProxy
         ? await callViaServerProxy({ input: 'Trả lời ngắn gọn đúng 1 câu bằng tiếng Việt: Kết nối thành công.' })
-        : await callGeminiInteraction({
+        : await callAi({
             input: 'Trả lời ngắn gọn đúng 1 câu bằng tiếng Việt: Kết nối thành công.',
             keysOverride: customKeys,
           });
       const sourceLabel = r.viaProxy
-        ? `Server Key #${r.keyIndex}${r.totalKeys ? '/' + r.totalKeys : ''}`
+        ? (r.totalKeys && r.totalKeys > 1 ? `Server Key #${r.keyIndex}/${r.totalKeys}` : 'Server Proxy')
         : `Key #${r.keyIndex}/${r.totalKeys}`;
       statusEl.className = 'text-sm rounded-xl p-3 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200';
       statusEl.textContent = `✅ Thành công (${sourceLabel} · ${r.model}): ${truncate(r.text, 120)}`;
@@ -831,11 +670,11 @@
     b.dataset.act = 'ai-settings';
     b.className = 'w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm hover:bg-slate-100 dark:hover:bg-slate-800';
     b.title = proxy
-      ? `Đang dùng Server Proxy (/api/gemini) · model ${ACTIVE_MODEL} (tự động reroute)`
+      ? `Server Proxy (/api/ai) · ${FIXED_MODEL} (effort: off)`
       : ok
-        ? `Đang dùng ${cfg.apiKeys.length} API key cá nhân · model ${ACTIVE_MODEL} (tự động reroute)`
-        : 'Chưa có API key (chế độ file://)';
-    b.innerHTML = `<span>🤖</span><span class="flex-1 text-left truncate">Cài đặt AI (Gemini)</span>${badgeText ? `<span class="text-[11px] font-mono ${C.muted}">${badgeText}</span>` : ''}<span class="ai-dot ${ok ? 'bg-emerald-500 ring-2 ring-emerald-200 dark:ring-emerald-900' : 'bg-slate-300 dark:bg-slate-600'}"></span>`;
+        ? `Đang dùng ${cfg.apiKeys.length} API key DeepSeek cá nhân · ${FIXED_MODEL} (effort: off)`
+        : 'Chưa có API key DeepSeek (chế độ file://)';
+    b.innerHTML = `<span>🤖</span><span class="flex-1 text-left truncate">Cài đặt AI (DeepSeek)</span>${badgeText ? `<span class="text-[11px] font-mono ${C.muted}">${badgeText}</span>` : ''}<span class="ai-dot ${ok ? 'bg-emerald-500 ring-2 ring-emerald-200 dark:ring-emerald-900' : 'bg-slate-300 dark:bg-slate-600'}"></span>`;
     footerBox.appendChild(b);
   }
 
@@ -884,7 +723,7 @@
     }
 
     if (!isAiReady()) {
-      toast('Chưa có API key Gemini. Vui lòng dán key trong Cài đặt AI.', 'warn');
+      toast('Chưa có API key DeepSeek. Vui lòng dán key trong Cài đặt AI.', 'warn');
       openAiSettingsModal();
       return;
     }
@@ -909,26 +748,23 @@
       'Hãy tạo đúng 3 câu hỏi trắc nghiệm khách quan (4 lựa chọn A, B, C, D, chỉ 1 đáp án đúng nhất) bằng tiếng Việt, bám sát CHÍNH XÁC nội dung phần học ở trên (có thể hỏi cơ chế, thông số, điều kiện, phân biệt hoặc bẫy hay nhầm).' + nonce,
       'Mỗi câu phải có giải thích ngắn gọn nhưng chặt chẽ vì sao đáp án đúng đúng và các đáp án nhiễu sai.',
       'Nếu dùng công thức toán/hóa, dùng ký hiệu \\(...\\) cho LaTeX.',
-      'Trả về JSON đúng schema: {"questions":[{"question":"...","options":["...","...","...","..."],"correctIndex":0,"explanation":"..."}]}.',
+      'Chỉ trả về JSON hợp lệ đúng schema: {"questions":[{"question":"...","options":["...","...","...","..."],"correctIndex":0,"explanation":"..."}]}.',
     ].join('\n');
 
     try {
       let res;
       try {
-        res = await callGeminiInteraction({
+        res = await callAi({
           input: prompt,
           systemInstruction: 'Bạn là giảng viên đại học ra đề trắc nghiệm Y sinh / Kỹ thuật chính xác tuyệt đối theo tài liệu cung cấp. Chỉ xuất JSON hợp lệ.',
-          responseFormat: {
-            type: 'text',
-            mime_type: 'application/json',
-            schema: QUIZ_JSON_SCHEMA,
-          },
+          jsonMode: true,
         });
       } catch (err) {
-        if (err.status === 400 && !isInvalidKeyError(err.status, err.message)) {
-          res = await callGeminiInteraction({
+        if (err.status === 400) {
+          res = await callAi({
             input: prompt + '\nCHỈ TRẢ VỀ ĐÚNG JSON THUẦN, KHÔNG KÈM MARKDOWN HAY LỜI MỞ ĐẦU.',
             systemInstruction: 'Bạn là giảng viên đại học ra đề trắc nghiệm chính xác. Chỉ xuất JSON hợp lệ.',
+            jsonMode: false,
           });
         } else {
           throw err;
@@ -939,7 +775,7 @@
       const nextCache = loadQuizCache();
       nextCache[key] = {
         createdAt: Date.now(),
-        model: res.model || PRIMARY_MODEL,
+        model: res.model || FIXED_MODEL,
         questions,
       };
       saveQuizCache(nextCache);
@@ -980,7 +816,7 @@
       box.innerHTML = `
         <div class="flex items-center gap-3 py-3 text-sm text-slate-600 dark:text-slate-300">
           <div class="ai-typing-dots text-teal-600 dark:text-teal-400"><span></span><span></span><span></span></div>
-          <span>Đang gọi <b>${esc(ACTIVE_MODEL)}</b> tạo 3 câu trắc nghiệm bám sát phần này…</span>
+          <span>Đang gọi <b>${FIXED_MODEL}</b> tạo 3 câu trắc nghiệm bám sát phần này…</span>
         </div>`;
       return;
     }
@@ -1018,7 +854,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200 dark:border-slate-700">
         <div class="flex flex-wrap items-center gap-2">
           <span class="font-semibold text-sm">📝 Trắc nghiệm nhanh (${total} câu)</span>
-          <span class="${C.chip} bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300">${esc(entry.model || PRIMARY_MODEL)} · đã cache</span>
+          <span class="${C.chip} bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300">${esc(entry.model || FIXED_MODEL)} · đã cache</span>
         </div>
         <div class="flex items-center gap-1.5">
           <button type="button" data-act="ai-quiz-regen" data-sid="${esc(sid)}" data-lid="${esc(lid)}" data-sec="${secIdx}" class="${btn('Outline')} !py-1 !px-2.5 text-xs">↻ Tạo bộ câu khác</button>
@@ -1207,8 +1043,8 @@
       : `<div class="text-center py-6 px-3 text-xs ${C.muted}">
           <div class="text-2xl mb-2">✨</div>
           <p class="font-medium text-slate-700 dark:text-slate-200 mb-1">Chat AI tạm theo ngữ cảnh bài học</p>
-          <p>Lịch sử chỉ giữ trong phiên hiện tại (tải lại trang hoặc bấm 🗑 để xóa). ${proxy ? `Kết nối bảo mật qua Server Vercel · ưu tiên <code>${esc(ACTIVE_MODEL)}</code> (tự reroute khi quá tải).` : `Model <code>${esc(ACTIVE_MODEL)}</code> (tự reroute khi quá tải).`}</p>
-          ${!ready ? `<button type="button" data-act="ai-settings" class="${btn('Primary')} !py-1.5 !px-3 text-xs mt-3">🤖 Cài đặt API key Gemini</button>` : ''}
+          <p>Lịch sử chỉ giữ trong phiên hiện tại (tải lại trang hoặc bấm 🗑 để xóa). ${proxy ? `Kết nối bảo mật qua Server Vercel · <code>${FIXED_MODEL}</code> (effort off).` : `Model <code>${FIXED_MODEL}</code> (effort off).`}</p>
+          ${!ready ? `<button type="button" data-act="ai-settings" class="${btn('Primary')} !py-1.5 !px-3 text-xs mt-3">🤖 Cài đặt API key DeepSeek</button>` : ''}
         </div>`;
 
     const typingHtml = AI_CHAT.sending
@@ -1219,10 +1055,10 @@
       <div class="ai-chat-panel fade-in" role="dialog" aria-label="Chat AI">
         <div class="px-4 py-3 bg-gradient-to-r from-indigo-600 to-teal-600 text-white flex items-center justify-between gap-2 shrink-0">
           <div class="min-w-0">
-            <div class="font-semibold text-sm flex items-center gap-1.5">✨ Trợ lý AI <span class="text-[11px] font-normal px-1.5 py-0.5 rounded bg-white/20 truncate">${esc(ACTIVE_MODEL)}</span></div>
+            <div class="font-semibold text-sm flex items-center gap-1.5">✨ Trợ lý AI <span class="text-[11px] font-normal px-1.5 py-0.5 rounded bg-white/20 truncate">${FIXED_MODEL}</span></div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button type="button" data-act="ai-settings" class="p-1.5 rounded-lg hover:bg-white/20 text-sm" title="Cài đặt AI (Gemini)">⚙</button>
+            <button type="button" data-act="ai-settings" class="p-1.5 rounded-lg hover:bg-white/20 text-sm" title="Cài đặt AI (DeepSeek)">⚙</button>
             <button type="button" data-act="ai-chat-clear" class="p-1.5 rounded-lg hover:bg-white/20 text-sm" title="Xóa lịch sử chat tạm">🗑</button>
             <button type="button" data-act="ai-chat-toggle" class="p-1.5 rounded-lg hover:bg-white/20 text-sm" title="Thu gọn">✕</button>
           </div>
@@ -1266,20 +1102,13 @@
     }
   }
 
-  function buildFallbackInput(historyMessages, latestUserText) {
-    const recent = historyMessages.filter((m) => m.role === 'user' || m.role === 'assistant').slice(-8);
-    if (recent.length <= 1) return latestUserText;
-    const transcript = recent.slice(0, -1).map((m) => `${m.role === 'user' ? 'Học viên' : 'Trợ lý'}: ${m.text}`).join('\n\n');
-    return `Lịch sử trao đổi trước:\n${transcript}\n\nCâu hỏi tiếp theo của học viên:\n${latestUserText}`;
-  }
-
   async function sendChatMessage(overrideText) {
     if (AI_CHAT.sending) return;
     const text = (overrideText != null ? String(overrideText) : (AI_CHAT.draft || '')).trim();
     if (!text) return;
 
     if (!isAiReady()) {
-      toast('Chưa có API key Gemini. Vui lòng dán key trong Cài đặt AI.', 'warn');
+      toast('Chưa có API key DeepSeek. Vui lòng dán key trong Cài đặt AI.', 'warn');
       openAiSettingsModal();
       return;
     }
@@ -1291,8 +1120,6 @@
     renderChatWidget();
 
     const ctx = getActiveStudyContext();
-    const sameThread = !!AI_CHAT.previousInteractionId && AI_CHAT.lastContextKey === ctx.key;
-
     const systemInstruction = [
       'Bạn là trợ giảng đại học tận tâm, giải thích rõ ràng, chính xác bằng tiếng Việt.',
       'Ưu tiên bám sát tài liệu học tập bên dưới; nếu dùng công thức toán/hóa hãy bọc trong \\(...\\) hoặc $$...$$.',
@@ -1301,38 +1128,16 @@
       ctx.text,
     ].join('\n');
 
-    try {
-      let res;
-      try {
-        res = await callGeminiInteraction({
-          input: sameThread ? text : buildFallbackInput(AI_CHAT.messages, text),
-          systemInstruction,
-          previousInteractionId: sameThread ? AI_CHAT.previousInteractionId : undefined,
-          preferredKeySlot: sameThread ? AI_CHAT.lastKeySlot : null,
-          preferredKey: sameThread ? AI_CHAT.lastUsedKey : null,
-          preferredModel: sameThread ? AI_CHAT.lastModel : null,
-          onKeySwitchFallbackInput: () => buildFallbackInput(AI_CHAT.messages, text),
-        });
-      } catch (err) {
-        if (sameThread && (err.status === 400 || err.status === 404)) {
-          AI_CHAT.previousInteractionId = null;
-          AI_CHAT.lastKeySlot = null;
-          AI_CHAT.lastUsedKey = null;
-          AI_CHAT.lastModel = null;
-          res = await callGeminiInteraction({
-            input: buildFallbackInput(AI_CHAT.messages, text),
-            systemInstruction,
-          });
-        } else {
-          throw err;
-        }
-      }
+    const chatMessages = AI_CHAT.messages
+      .filter((m) => m.role === 'user' || m.role === 'assistant')
+      .slice(-16)
+      .map((m) => ({ role: m.role, content: m.text }));
 
-      AI_CHAT.previousInteractionId = res.id;
-      AI_CHAT.lastContextKey = ctx.key;
-      AI_CHAT.lastKeySlot = res.viaProxy ? res.keySlot : null;
-      AI_CHAT.lastUsedKey = res.viaProxy ? null : res.usedKey;
-      AI_CHAT.lastModel = res.model || PRIMARY_MODEL;
+    try {
+      const res = await callAi({
+        messages: chatMessages,
+        systemInstruction,
+      });
       AI_CHAT.messages.push({ id: 'a-' + Date.now(), role: 'assistant', text: res.text });
     } catch (e) {
       AI_CHAT.messages.push({ id: 'e-' + Date.now(), role: 'error', text: e.message });
@@ -1361,10 +1166,6 @@
       title,
       text: htmlToText(sec.html),
     };
-    AI_CHAT.previousInteractionId = null;
-    AI_CHAT.lastKeySlot = null;
-    AI_CHAT.lastUsedKey = null;
-    AI_CHAT.lastModel = null;
     AI_CHAT.open = true;
 
     const prompt = `Hãy giải thích phần "${title}" thật dễ hiểu, nêu bản chất, các điểm dễ nhầm và cách ghi nhớ nhanh để làm bài thi.`;
@@ -1412,7 +1213,7 @@
         else injectSidebarAiButton();
         renderChatWidget();
         openAiSettingsModal();
-        toast('Đã xóa key riêng. ' + (IS_HTTP_ORIGIN ? 'Đang dùng lại Server Proxy (/api/gemini).' : ''));
+        toast('Đã xóa key riêng. ' + (IS_HTTP_ORIGIN ? 'Đang dùng lại Server Proxy (/api/ai).' : ''));
       },
       'ai-test-key': () => testAiSettings(),
       'ai-save-settings': () => {
@@ -1425,8 +1226,8 @@
         else injectSidebarAiButton();
         renderChatWidget();
         toast(parsed.length
-          ? `Đã lưu ${parsed.length} API key cá nhân (ưu tiên ${PRIMARY_MODEL}, tự reroute).`
-          : (IS_HTTP_ORIGIN ? `Đã chuyển sang Server Proxy (/api/gemini · ưu tiên ${PRIMARY_MODEL}, tự reroute).` : 'Đã xóa danh sách API key.'));
+          ? `Đã lưu ${parsed.length} API key DeepSeek cá nhân (${FIXED_MODEL}, effort off).`
+          : (IS_HTTP_ORIGIN ? `Đã chuyển sang Server Proxy (/api/ai · ${FIXED_MODEL}, effort off).` : 'Đã xóa danh sách API key.'));
       },
       'ai-clear-quiz-cache': () => {
         if (!confirm('Xóa toàn bộ bộ câu hỏi trắc nghiệm nhanh đã lưu cache trong trình duyệt?')) return;
@@ -1493,19 +1294,11 @@
       },
       'ai-chat-clear': () => {
         AI_CHAT.messages = [];
-        AI_CHAT.previousInteractionId = null;
-        AI_CHAT.lastKeySlot = null;
-        AI_CHAT.lastUsedKey = null;
-        AI_CHAT.lastModel = null;
         renderChatWidget();
         toast('Đã xóa lịch sử chat tạm.');
       },
       'ai-chat-unpin': () => {
         AI_CHAT.focusedSection = null;
-        AI_CHAT.previousInteractionId = null;
-        AI_CHAT.lastKeySlot = null;
-        AI_CHAT.lastUsedKey = null;
-        AI_CHAT.lastModel = null;
         renderChatWidget();
       },
       'ai-chat-quick': (el) => {
