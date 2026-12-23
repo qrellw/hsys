@@ -679,16 +679,75 @@
   }
 
   /* ============================== 5. TÍNH NĂNG 2: TRẮC NGHIỆM NHANH SAU MỖI PHẦN ============================== */
+  const LATEX_ESC_CMD_RE = /^\\(?:frac|forall|flat|beta|bar|begin|bf|big|binom|boxed|tau|text|theta|times|to|tilde|triangle|tan|nu|nabla|neq|ne|neg|ni|not|norm|rho|right|rightarrow|rangle|rfloor|rceil|mathrm|mathbf|mathbb)\b/;
+
+  function repairJsonLatexEscapes(str) {
+    const s = String(str || '');
+    let out = '';
+    let inString = false;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (!inString) {
+        if (ch === '"') inString = true;
+        out += ch;
+        continue;
+      }
+
+      if (ch === '"') {
+        inString = false;
+        out += ch;
+        continue;
+      }
+
+      if (ch === '\n') { out += '\\n'; continue; }
+      if (ch === '\r') { out += '\\r'; continue; }
+      if (ch === '\t') { out += '\\t'; continue; }
+
+      if (ch === '\\') {
+        if (i + 1 >= s.length) {
+          out += '\\\\';
+          continue;
+        }
+        const next = s[i + 1];
+        if (next === '\\' || next === '"' || next === '/') {
+          out += '\\' + next;
+          i++;
+          continue;
+        }
+        if (next === 'u' && /^[0-9a-fA-F]{4}$/.test(s.slice(i + 2, i + 6))) {
+          out += s.slice(i, i + 6);
+          i += 5;
+          continue;
+        }
+        if (next === 'b' || next === 'f' || next === 'n' || next === 'r' || next === 't') {
+          if (LATEX_ESC_CMD_RE.test(s.slice(i))) {
+            out += '\\\\' + next;
+          } else {
+            out += '\\' + next;
+          }
+          i++;
+          continue;
+        }
+        out += '\\\\' + next;
+        i++;
+        continue;
+      }
+
+      out += ch;
+    }
+    return out;
+  }
+
   function parseQuizJson(rawText) {
     let cleaned = String(rawText || '').trim();
     cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
     let parsed;
     try {
-      parsed = JSON.parse(cleaned);
+      parsed = JSON.parse(repairJsonLatexEscapes(cleaned));
     } catch (e) {
       const m = cleaned.match(/\{[\s\S]*\}/);
       if (!m) throw new Error('AI không trả về đúng định dạng JSON trắc nghiệm.');
-      parsed = JSON.parse(m[0]);
+      parsed = JSON.parse(repairJsonLatexEscapes(m[0]));
     }
     const arr = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.questions) ? parsed.questions : null);
     if (!arr || !arr.length) throw new Error('Dữ liệu trắc nghiệm trả về bị trống.');
@@ -747,7 +806,7 @@
       '',
       'Hãy tạo đúng 3 câu hỏi trắc nghiệm khách quan (4 lựa chọn A, B, C, D, chỉ 1 đáp án đúng nhất) bằng tiếng Việt, bám sát CHÍNH XÁC nội dung phần học ở trên (có thể hỏi cơ chế, thông số, điều kiện, phân biệt hoặc bẫy hay nhầm).' + nonce,
       'Mỗi câu phải có giải thích ngắn gọn nhưng chặt chẽ vì sao đáp án đúng đúng và các đáp án nhiễu sai.',
-      'Nếu dùng công thức toán/hóa, dùng ký hiệu \\(...\\) cho LaTeX.',
+      'Nếu dùng công thức toán/hóa, dùng ký hiệu $...$ (ví dụ $K_m$, $V_{max}$), KHÔNG dùng \\(...\\). Trong chuỗi JSON, mọi dấu gạch chéo ngược \\ của LaTeX phải escape thành \\\\ (ví dụ $\\\\frac{V_{max}}{2}$).',
       'Chỉ trả về JSON hợp lệ đúng schema: {"questions":[{"question":"...","options":["...","...","...","..."],"correctIndex":0,"explanation":"..."}]}.',
     ].join('\n');
 
