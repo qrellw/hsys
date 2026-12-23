@@ -1,15 +1,27 @@
 'use strict';
 
-const FIXED_MODEL = 'gemini-3.8-flash';
+const DEFAULT_MODEL_CHAIN = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+  'gemini-3-flash-preview',
+  'gemini-3.8-flash',
+  'gemini-3.6-flash',
+  'gemini-4-hydrogen',
+];
 const INTERACTIONS_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const KEY_COOLDOWN_MS = 60000;
+const MODEL_COOLDOWN_MS = 120000;
+const MODEL_NOT_FOUND_COOLDOWN_MS = 600000;
+const ATTEMPT_TIMEOUT_MS = 22000;
+const TOTAL_BUDGET_MS = 48000;
 const MAX_INPUT_CHARS = 25000;
 const MAX_SYSTEM_CHARS = 20000;
 
 const POOL = {
   rrIndex: Math.floor(Math.random() * 1000),
-  cooldownUntil: Object.create(null),
-  badKeys: Object.create(null),
+  cooldownUntil: Object.create(null), // `${apiKey}|${model}` -> timestamp
+  modelCooldownUntil: Object.create(null), // model -> timestamp
+  badKeys: Object.create(null), // apiKey -> reason
 };
 
 function parseKeyList(raw) {
@@ -28,6 +40,11 @@ function parseKeyList(raw) {
 
 function getServerKeys() {
   return parseKeyList(process.env.GEMINI_KEYS || process.env.GEMINI_API_KEY || '');
+}
+
+function getServerModels() {
+  const custom = parseKeyList(process.env.GEMINI_MODELS || '');
+  return custom.length ? custom : DEFAULT_MODEL_CHAIN.slice();
 }
 
 function isOriginAllowed(req) {
@@ -85,7 +102,7 @@ function extractInteractionText(data) {
   return texts.join('\n').trim();
 }
 
-function sanitizeGoogleError(status, bodyText) {
+function sanitizeGoogleError(status, bodyText, modelName) {
   let msg = '';
   try {
     const parsed = JSON.parse(bodyText);
@@ -93,14 +110,41 @@ function sanitizeGoogleError(status, bodyText) {
   } catch (e) { /* ignore */ }
   if (status === 400 && /API key|API_KEY/i.test(msg)) return 'API key trên server không hợp lệ.';
   if (status === 401 || status === 403) return 'Key bị từ chối quyền truy cập (' + status + ').';
-  if (status === 404) return `Không tìm thấy model ${FIXED_MODEL} hoặc endpoint.`;
+  if (status === 404) return `Không tìm thấy model ${modelName || 'Gemini'} hoặc endpoint.`;
   if (status === 429) return 'Vượt quá giới hạn lượt gọi (429).';
   return msg ? `Lỗi Gemini API (${status}): ${msg}` : `Lỗi Gemini API (HTTP ${status}).`;
 }
 
-function pickCandidateSlots(keys, preferredSlot) {
+function pickCandidateModels(models, preferredModel) {
+  const now = Date.now();
+  const healthy = [];
+  const cooldown = [];
+
+  for (const model of models) {
+    if ((POOL.modelCooldownUntil[model] || 0) > now) {
+      cooldown.push(model);
+    } else {
+      healthy.push(model);
+    }
+  }
+
+  cooldown.sort((a, b) => (POOL.modelCooldownUntil[a] || 0) - (POOL.modelCooldownUntil[b] || 0));
+  const ordered = healthy.concat(cooldown);
+
+  if (preferredModel && models.includes(preferredModel) && (POOL.modelCooldownUntil[preferredModel] || 0) <= now) {
+    const idx = ordered.indexOf(preferredModel);
+    if (idx > 0) {
+      ordered.splice(idx, 1);
+      ordered.unshift(preferredModel);
+    }
+  }
+
+  return ordered;
+}
+
+function pickCandidateSlots(keys, model, preferredSlot) {
   const n = keys.length;
-  if (!n) return [];
+  if (!n) return { slots: [], allBad: true };
   const now = Date.now();
   const start = ((POOL.rrIndex % n) + n) % n;
 
@@ -111,22 +155,24 @@ function pickCandidateSlots(keys, preferredSlot) {
   for (let offset = 0; offset < n; offset++) {
     const slot = (start + offset) % n;
     const key = keys[slot];
+    const cdKey = `${key}|${model}`;
     if (POOL.badKeys[key]) {
       bad.push(slot);
-    } else if ((POOL.cooldownUntil[key] || 0) > now) {
+    } else if ((POOL.cooldownUntil[cdKey] || 0) > now) {
       cooldown.push(slot);
     } else {
       healthy.push(slot);
     }
   }
 
-  cooldown.sort((a, b) => (POOL.cooldownUntil[keys[a]] || 0) - (POOL.cooldownUntil[keys[b]] || 0));
+  cooldown.sort((a, b) => (POOL.cooldownUntil[`${keys[a]}|${model}`] || 0) - (POOL.cooldownUntil[`${keys[b]}|${model}`] || 0));
   let ordered = healthy.concat(cooldown);
 
   const hasPref = Number.isInteger(preferredSlot) && preferredSlot >= 0 && preferredSlot < n;
   if (hasPref) {
     const prefKey = keys[preferredSlot];
-    if (!POOL.badKeys[prefKey] && (POOL.cooldownUntil[prefKey] || 0) <= now) {
+    const prefCdKey = `${prefKey}|${model}`;
+    if (!POOL.badKeys[prefKey] && (POOL.cooldownUntil[prefCdKey] || 0) <= now) {
       const idx = ordered.indexOf(preferredSlot);
       if (idx > 0) {
         ordered.splice(idx, 1);
@@ -137,8 +183,10 @@ function pickCandidateSlots(keys, preferredSlot) {
     POOL.rrIndex = (start + 1) % n;
   }
 
-  if (!ordered.length) ordered = bad;
-  return ordered;
+  if (!ordered.length) {
+    return { slots: bad, allBad: true };
+  }
+  return { slots: ordered, allBad: false };
 }
 
 function validateResponseFormat(rf) {
@@ -174,6 +222,8 @@ module.exports = async function handler(req, res) {
     return res.status(500).json({ error: 'Server chưa cấu hình biến môi trường GEMINI_KEYS.' });
   }
 
+  const models = getServerModels();
+
   let body = req.body;
   if (typeof body === 'string') {
     try {
@@ -207,95 +257,154 @@ module.exports = async function handler(req, res) {
     : '';
 
   const preferredSlot = Number.isInteger(body.preferred_key_slot) ? body.preferred_key_slot : null;
+  const preferredModelRaw = typeof body.preferred_model === 'string' ? body.preferred_model.trim() : '';
+  const preferredModel = preferredModelRaw && preferredModelRaw.length <= 120 ? preferredModelRaw : '';
 
   const validatedRf = validateResponseFormat(body.response_format);
   if (validatedRf === 'INVALID') {
     return res.status(400).json({ error: 'response_format không hợp lệ.' });
   }
 
-  const candidates = pickCandidateSlots(keys, preferredSlot);
+  const startedAt = Date.now();
+  const candidateModels = pickCandidateModels(models, preferredModel);
+  const triedModels = new Set();
   let lastStatus = 502;
   let lastErrorMsg = 'Không rõ nguyên nhân.';
-  let triedCount = 0;
+  let stopAll = false;
 
-  for (let i = 0; i < candidates.length; i++) {
-    const slot = candidates[i];
-    const apiKey = keys[slot];
-    triedCount++;
+  for (let mi = 0; mi < candidateModels.length && !stopAll; mi++) {
+    if (Date.now() - startedAt > TOTAL_BUDGET_MS) {
+      lastStatus = 504;
+      lastErrorMsg = 'Hết thời gian chờ khi thử các model Gemini.';
+      break;
+    }
 
-    const canReusePrev = !!previousInteractionId && (preferredSlot == null || slot === preferredSlot);
-    const effectiveInput = (!canReusePrev && previousInteractionId && fallbackInput)
-      ? fallbackInput
-      : input;
+    const model = candidateModels[mi];
+    triedModels.add(model);
 
-    const payload = {
-      model: FIXED_MODEL,
-      input: effectiveInput,
-    };
-    if (systemInstruction) payload.system_instruction = systemInstruction;
-    if (canReusePrev) payload.previous_interaction_id = previousInteractionId;
-    if (validatedRf) payload.response_format = validatedRf;
+    const { slots: candidateSlots, allBad } = pickCandidateSlots(keys, model, preferredSlot);
+    let keysTriedThisModel = 0;
 
-    let upstream;
-    try {
-      upstream = await fetch(INTERACTIONS_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify(payload),
+    for (let i = 0; i < candidateSlots.length; i++) {
+      if (Date.now() - startedAt > TOTAL_BUDGET_MS) {
+        lastStatus = 504;
+        lastErrorMsg = 'Hết thời gian chờ khi thử các model Gemini.';
+        stopAll = true;
+        break;
+      }
+
+      const slot = candidateSlots[i];
+      const apiKey = keys[slot];
+      keysTriedThisModel++;
+
+      const canReusePrev = !!previousInteractionId
+        && (preferredSlot == null || slot === preferredSlot)
+        && (!preferredModel || model === preferredModel);
+      const effectiveInput = (!canReusePrev && previousInteractionId && fallbackInput)
+        ? fallbackInput
+        : input;
+
+      const payload = {
+        model,
+        input: effectiveInput,
+      };
+      if (systemInstruction) payload.system_instruction = systemInstruction;
+      if (canReusePrev) payload.previous_interaction_id = previousInteractionId;
+      if (validatedRf) payload.response_format = validatedRf;
+
+      let upstream;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), ATTEMPT_TIMEOUT_MS);
+      try {
+        upstream = await fetch(INTERACTIONS_ENDPOINT, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        });
+      } catch (netErr) {
+        const isAbort = netErr && (netErr.name === 'AbortError' || /abort/i.test(String(netErr.message || '')));
+        POOL.modelCooldownUntil[model] = Date.now() + MODEL_COOLDOWN_MS;
+        lastStatus = isAbort ? 504 : 502;
+        lastErrorMsg = isAbort
+          ? `Model ${model} phản hồi quá lâu (timeout).`
+          : 'Lỗi kết nối từ server tới Google AI.';
+        break;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+
+      const rawText = await upstream.text();
+      if (!upstream.ok) {
+        const msg = sanitizeGoogleError(upstream.status, rawText, model);
+        if (upstream.status >= 500) {
+          POOL.modelCooldownUntil[model] = Date.now() + MODEL_COOLDOWN_MS;
+          lastStatus = upstream.status;
+          lastErrorMsg = msg;
+          break;
+        }
+        if (upstream.status === 404) {
+          POOL.modelCooldownUntil[model] = Date.now() + MODEL_NOT_FOUND_COOLDOWN_MS;
+          lastStatus = upstream.status;
+          lastErrorMsg = msg;
+          break;
+        }
+        if (upstream.status === 429) {
+          POOL.cooldownUntil[`${apiKey}|${model}`] = Date.now() + KEY_COOLDOWN_MS;
+          lastStatus = upstream.status;
+          lastErrorMsg = msg;
+          continue;
+        }
+        if (isInvalidKeyError(upstream.status, msg)) {
+          POOL.badKeys[apiKey] = msg;
+          lastStatus = upstream.status;
+          lastErrorMsg = msg;
+          continue;
+        }
+        return res.status(upstream.status).json({ error: msg });
+      }
+
+      let data;
+      try {
+        data = JSON.parse(rawText);
+      } catch (e) {
+        POOL.modelCooldownUntil[model] = Date.now() + MODEL_COOLDOWN_MS;
+        lastStatus = 502;
+        lastErrorMsg = 'Phản hồi từ Google AI không phải JSON hợp lệ.';
+        break;
+      }
+
+      const text = extractInteractionText(data);
+      if (!text) {
+        POOL.modelCooldownUntil[model] = Date.now() + MODEL_COOLDOWN_MS;
+        lastStatus = 502;
+        lastErrorMsg = 'Google AI không trả về nội dung văn bản.';
+        break;
+      }
+
+      return res.status(200).json({
+        id: data.id || null,
+        text,
+        model,
+        primaryModel: models[0],
+        rerouted: model !== models[0],
+        keySlot: slot,
+        totalKeys: keys.length,
       });
-    } catch (netErr) {
-      lastStatus = 502;
-      lastErrorMsg = 'Lỗi kết nối từ server tới Google AI.';
-      continue;
     }
 
-    const rawText = await upstream.text();
-    if (!upstream.ok) {
-      const msg = sanitizeGoogleError(upstream.status, rawText);
-      if (upstream.status === 429 || upstream.status >= 500) {
-        POOL.cooldownUntil[apiKey] = Date.now() + KEY_COOLDOWN_MS;
-        lastStatus = upstream.status;
-        lastErrorMsg = msg;
-        continue;
-      }
-      if (isInvalidKeyError(upstream.status, msg)) {
-        POOL.badKeys[apiKey] = msg;
-        lastStatus = upstream.status;
-        lastErrorMsg = msg;
-        continue;
-      }
-      return res.status(upstream.status).json({ error: msg });
+    if (allBad && keysTriedThisModel === candidateSlots.length) {
+      break;
     }
-
-    let data;
-    try {
-      data = JSON.parse(rawText);
-    } catch (e) {
-      lastStatus = 502;
-      lastErrorMsg = 'Phản hồi từ Google AI không phải JSON hợp lệ.';
-      continue;
+    if (keys.every((k) => !!POOL.badKeys[k])) {
+      break;
     }
-
-    const text = extractInteractionText(data);
-    if (!text) {
-      lastStatus = 502;
-      lastErrorMsg = 'Google AI không trả về nội dung văn bản.';
-      continue;
-    }
-
-    return res.status(200).json({
-      id: data.id || null,
-      text,
-      model: FIXED_MODEL,
-      keySlot: slot,
-      totalKeys: keys.length,
-    });
   }
 
   return res.status(lastStatus).json({
-    error: `Đã thử ${triedCount}/${keys.length} key trên server nhưng đều thất bại: ${lastErrorMsg}`,
+    error: `Đã thử ${triedModels.size}/${models.length} model (${Array.from(triedModels).join(', ')}) với ${keys.length} key trên server nhưng đều thất bại: ${lastErrorMsg}`,
   });
 };

@@ -5,10 +5,22 @@
   const KEY_AI_CONFIG = 'onthi.v1.aiConfig';
   const KEY_AI_QUIZ_CACHE = 'onthi.v1.aiQuizCache';
   const KEY_SIDEBAR_COLLAPSED = 'onthi.v1.sidebarCollapsed';
-  const FIXED_MODEL = 'gemini-3.8-flash';
+  const MODEL_CHAIN = [
+    'gemini-3.5-flash-lite',
+    'gemini-3.1-flash-lite',
+    'gemini-3-flash-preview',
+    'gemini-3.8-flash',
+    'gemini-3.6-flash',
+    'gemini-4-hydrogen',
+  ];
+  const PRIMARY_MODEL = MODEL_CHAIN[0];
+  let ACTIVE_MODEL = PRIMARY_MODEL;
   const PROXY_ENDPOINT = '/api/gemini';
   const INTERACTIONS_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions';
   const KEY_COOLDOWN_MS = 60000;
+  const MODEL_COOLDOWN_MS = 120000;
+  const MODEL_NOT_FOUND_COOLDOWN_MS = 600000;
+  const ATTEMPT_TIMEOUT_MS = 25000;
   const IS_HTTP_ORIGIN = /^https?:$/i.test(window.location.protocol);
 
   const QUICK_PROMPTS = [
@@ -18,10 +30,11 @@
     { label: 'Dễ nhầm chỗ nào?', prompt: 'Trong phần này sinh viên hay nhầm lẫn hoặc mất điểm ở những bẫy nào khi làm bài thi? Liệt kê rõ cách phân biệt.' },
   ];
 
-  // Trạng thái xoay vòng & cooldown key (cho chế độ tự nhập key offline file://)
+  // Trạng thái xoay vòng & cooldown key/model (cho chế độ tự nhập key offline file://)
   const KEY_POOL_STATE = {
     rrIndex: 0,
     cooldownUntil: {},
+    modelCooldownUntil: {},
     badKeys: {},
   };
 
@@ -38,6 +51,7 @@
     lastContextKey: '',
     lastKeySlot: null,
     lastUsedKey: null,
+    lastModel: null,
     focusedSection: null, // { sid, lid, secIdx, title, text } | null
     draft: '',
   };
@@ -60,6 +74,7 @@
   function resetPoolState() {
     KEY_POOL_STATE.rrIndex = 0;
     KEY_POOL_STATE.cooldownUntil = {};
+    KEY_POOL_STATE.modelCooldownUntil = {};
     KEY_POOL_STATE.badKeys = {};
   }
 
@@ -81,7 +96,7 @@
 
     return {
       apiKeys,
-      model: FIXED_MODEL,
+      model: PRIMARY_MODEL,
     };
   }
 
@@ -93,7 +108,7 @@
       } else {
         localStorage.setItem(KEY_AI_CONFIG, JSON.stringify({
           apiKeys: cleanKeys,
-          model: FIXED_MODEL,
+          model: PRIMARY_MODEL,
         }));
       }
       resetPoolState();
@@ -229,7 +244,7 @@
     return texts.join('\n').trim();
   }
 
-  function formatApiError(status, bodyText) {
+  function formatApiError(status, bodyText, modelName) {
     let msg = '';
     try {
       const parsed = JSON.parse(bodyText);
@@ -238,7 +253,7 @@
     } catch (e) { /* ignore */ }
     if (status === 400 && /API key|API_KEY/i.test(msg)) return 'API key không hợp lệ: ' + msg;
     if (status === 401 || status === 403) return 'Không có quyền truy cập hoặc key bị từ chối (' + (msg || status) + ').';
-    if (status === 404) return `Không tìm thấy model ${FIXED_MODEL} hoặc endpoint.`;
+    if (status === 404) return `Không tìm thấy model ${modelName || PRIMARY_MODEL} hoặc endpoint.`;
     if (status === 429) return 'Vượt quá giới hạn lượt gọi (429).';
     return msg ? `Lỗi Gemini API (${status}): ${msg}` : `Lỗi Gemini API (HTTP ${status}).`;
   }
@@ -249,9 +264,36 @@
     return false;
   }
 
-  function pickKeyOrder(keys, preferredKey = null) {
+  function pickModelOrder(preferredModel = null) {
+    const now = Date.now();
+    const healthy = [];
+    const cooldown = [];
+
+    MODEL_CHAIN.forEach((m) => {
+      if ((KEY_POOL_STATE.modelCooldownUntil[m] || 0) > now) {
+        cooldown.push(m);
+      } else {
+        healthy.push(m);
+      }
+    });
+
+    cooldown.sort((a, b) => (KEY_POOL_STATE.modelCooldownUntil[a] || 0) - (KEY_POOL_STATE.modelCooldownUntil[b] || 0));
+    const ordered = [...healthy, ...cooldown];
+
+    if (preferredModel && MODEL_CHAIN.includes(preferredModel) && (KEY_POOL_STATE.modelCooldownUntil[preferredModel] || 0) <= now) {
+      const idx = ordered.indexOf(preferredModel);
+      if (idx > 0) {
+        ordered.splice(idx, 1);
+        ordered.unshift(preferredModel);
+      }
+    }
+
+    return ordered;
+  }
+
+  function pickKeyOrder(keys, model, preferredKey = null) {
     const n = keys.length;
-    if (!n) return [];
+    if (!n) return { items: [], allBad: true };
     const now = Date.now();
     const startIdx = ((KEY_POOL_STATE.rrIndex % n) + n) % n;
     const rotated = [];
@@ -265,21 +307,23 @@
     const bad = [];
 
     rotated.forEach((item) => {
+      const cdKey = `${item.key}|${model}`;
       if (KEY_POOL_STATE.badKeys[item.key]) {
         bad.push(item);
-      } else if ((KEY_POOL_STATE.cooldownUntil[item.key] || 0) > now) {
+      } else if ((KEY_POOL_STATE.cooldownUntil[cdKey] || 0) > now) {
         cooldown.push(item);
       } else {
         healthy.push(item);
       }
     });
 
-    cooldown.sort((a, b) => (KEY_POOL_STATE.cooldownUntil[a.key] || 0) - (KEY_POOL_STATE.cooldownUntil[b.key] || 0));
+    cooldown.sort((a, b) => (KEY_POOL_STATE.cooldownUntil[`${a.key}|${model}`] || 0) - (KEY_POOL_STATE.cooldownUntil[`${b.key}|${model}`] || 0));
 
     let ordered = [...healthy, ...cooldown];
     if (preferredKey) {
       const prefIdx = ordered.findIndex((item) => item.key === preferredKey);
-      if (prefIdx > 0 && !KEY_POOL_STATE.badKeys[preferredKey] && (KEY_POOL_STATE.cooldownUntil[preferredKey] || 0) <= now) {
+      const prefCdKey = `${preferredKey}|${model}`;
+      if (prefIdx > 0 && !KEY_POOL_STATE.badKeys[preferredKey] && (KEY_POOL_STATE.cooldownUntil[prefCdKey] || 0) <= now) {
         const [prefItem] = ordered.splice(prefIdx, 1);
         ordered.unshift(prefItem);
       }
@@ -287,8 +331,8 @@
       KEY_POOL_STATE.rrIndex = (startIdx + 1) % n;
     }
 
-    if (!ordered.length) ordered = bad;
-    return ordered;
+    if (!ordered.length) return { items: bad, allBad: true };
+    return { items: ordered, allBad: false };
   }
 
   async function callViaServerProxy({
@@ -297,6 +341,7 @@
     previousInteractionId,
     responseFormat,
     preferredKeySlot,
+    preferredModel,
     onKeySwitchFallbackInput,
   }) {
     const payload = {
@@ -310,6 +355,7 @@
       }
     }
     if (Number.isInteger(preferredKeySlot)) payload.preferred_key_slot = preferredKeySlot;
+    if (preferredModel) payload.preferred_model = preferredModel;
     if (responseFormat) payload.response_format = responseFormat;
 
     let res;
@@ -330,7 +376,7 @@
     } catch (e) { /* ignore */ }
 
     if (!res.ok) {
-      const msg = (data && typeof data.error === 'string') ? data.error : formatApiError(res.status, rawText);
+      const msg = (data && typeof data.error === 'string') ? data.error : formatApiError(res.status, rawText, preferredModel || PRIMARY_MODEL);
       const err = new Error(msg);
       err.status = res.status;
       err.rawBody = rawText;
@@ -341,11 +387,15 @@
       throw new Error('Server proxy không trả về nội dung văn bản.');
     }
 
+    const usedModel = data.model ? String(data.model) : PRIMARY_MODEL;
+    ACTIVE_MODEL = usedModel;
+
     return {
       id: data.id || null,
       text: data.text,
       raw: data,
-      model: FIXED_MODEL,
+      model: usedModel,
+      rerouted: !!data.rerouted,
       keySlot: typeof data.keySlot === 'number' ? data.keySlot : null,
       keyIndex: typeof data.keySlot === 'number' ? data.keySlot + 1 : 1,
       totalKeys: data.totalKeys || null,
@@ -360,91 +410,135 @@
     previousInteractionId,
     responseFormat,
     preferredKey,
+    preferredModel,
     onKeySwitchFallbackInput,
   }) {
-    const candidates = pickKeyOrder(keys, preferredKey);
+    const candidateModels = pickModelOrder(preferredModel);
+    const triedModels = new Set();
     let lastError = null;
-    let triedCount = 0;
 
-    for (let i = 0; i < candidates.length; i++) {
-      const { key: apiKey, keyNum } = candidates[i];
-      triedCount++;
+    for (let mi = 0; mi < candidateModels.length; mi++) {
+      const model = candidateModels[mi];
+      triedModels.add(model);
 
-      const canReusePrev = !!previousInteractionId && (!preferredKey || apiKey === preferredKey);
-      const effectiveInput = (!canReusePrev && previousInteractionId && typeof onKeySwitchFallbackInput === 'function')
-        ? onKeySwitchFallbackInput()
-        : input;
+      const { items: candidates, allBad } = pickKeyOrder(keys, model, preferredKey);
+      let triedCount = 0;
 
-      const body = {
-        model: FIXED_MODEL,
-        input: effectiveInput,
-      };
-      if (systemInstruction) body.system_instruction = systemInstruction;
-      if (canReusePrev) body.previous_interaction_id = previousInteractionId;
-      if (responseFormat) body.response_format = responseFormat;
+      for (let i = 0; i < candidates.length; i++) {
+        const { key: apiKey, keyNum } = candidates[i];
+        triedCount++;
 
-      let res;
-      try {
-        res = await fetch(INTERACTIONS_ENDPOINT, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': apiKey,
-          },
-          body: JSON.stringify(body),
-        });
-      } catch (netErr) {
-        throw new Error('Không kết nối được tới máy chủ Google AI (kiểm tra mạng hoặc trình chặn quảng cáo).');
-      }
+        const canReusePrev = !!previousInteractionId
+          && (!preferredKey || apiKey === preferredKey)
+          && (!preferredModel || model === preferredModel);
+        const effectiveInput = (!canReusePrev && previousInteractionId && typeof onKeySwitchFallbackInput === 'function')
+          ? onKeySwitchFallbackInput()
+          : input;
 
-      const rawText = await res.text();
-      if (!res.ok) {
-        const msg = formatApiError(res.status, rawText);
-        const err = new Error(msg);
-        err.status = res.status;
-        err.rawBody = rawText;
+        const body = {
+          model,
+          input: effectiveInput,
+        };
+        if (systemInstruction) body.system_instruction = systemInstruction;
+        if (canReusePrev) body.previous_interaction_id = previousInteractionId;
+        if (responseFormat) body.response_format = responseFormat;
 
-        if (res.status === 429 || res.status >= 500) {
-          KEY_POOL_STATE.cooldownUntil[apiKey] = Date.now() + KEY_COOLDOWN_MS;
-          lastError = err;
-          continue;
+        let res;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), ATTEMPT_TIMEOUT_MS);
+        try {
+          res = await fetch(INTERACTIONS_ENDPOINT, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey,
+            },
+            body: JSON.stringify(body),
+            signal: controller.signal,
+          });
+        } catch (netErr) {
+          const isAbort = netErr && (netErr.name === 'AbortError' || /abort/i.test(String(netErr.message || '')));
+          if (isAbort) {
+            KEY_POOL_STATE.modelCooldownUntil[model] = Date.now() + MODEL_COOLDOWN_MS;
+            lastError = new Error(`Model ${model} phản hồi quá lâu (timeout).`);
+            lastError.status = 504;
+            break;
+          }
+          throw new Error('Không kết nối được tới máy chủ Google AI (kiểm tra mạng hoặc trình chặn quảng cáo).');
+        } finally {
+          clearTimeout(timeoutId);
         }
-        if (isInvalidKeyError(res.status, msg)) {
-          KEY_POOL_STATE.badKeys[apiKey] = msg;
-          lastError = err;
-          continue;
+
+        const rawText = await res.text();
+        if (!res.ok) {
+          const msg = formatApiError(res.status, rawText, model);
+          const err = new Error(msg);
+          err.status = res.status;
+          err.rawBody = rawText;
+
+          if (res.status >= 500) {
+            KEY_POOL_STATE.modelCooldownUntil[model] = Date.now() + MODEL_COOLDOWN_MS;
+            lastError = err;
+            break;
+          }
+          if (res.status === 404) {
+            KEY_POOL_STATE.modelCooldownUntil[model] = Date.now() + MODEL_NOT_FOUND_COOLDOWN_MS;
+            lastError = err;
+            break;
+          }
+          if (res.status === 429) {
+            KEY_POOL_STATE.cooldownUntil[`${apiKey}|${model}`] = Date.now() + KEY_COOLDOWN_MS;
+            lastError = err;
+            continue;
+          }
+          if (isInvalidKeyError(res.status, msg)) {
+            KEY_POOL_STATE.badKeys[apiKey] = msg;
+            lastError = err;
+            continue;
+          }
+          throw err;
         }
-        throw err;
+
+        let data;
+        try {
+          data = JSON.parse(rawText);
+        } catch (e) {
+          KEY_POOL_STATE.modelCooldownUntil[model] = Date.now() + MODEL_COOLDOWN_MS;
+          lastError = new Error('Phản hồi từ Gemini API không phải JSON hợp lệ.');
+          break;
+        }
+
+        const text = extractInteractionText(data);
+        if (!text) {
+          KEY_POOL_STATE.modelCooldownUntil[model] = Date.now() + MODEL_COOLDOWN_MS;
+          lastError = new Error('Gemini không trả về nội dung văn bản.');
+          break;
+        }
+
+        ACTIVE_MODEL = model;
+        return {
+          id: data.id || null,
+          text,
+          raw: data,
+          model,
+          rerouted: model !== PRIMARY_MODEL,
+          usedKey: apiKey,
+          keyIndex: keyNum,
+          totalKeys: keys.length,
+          viaProxy: false,
+        };
       }
 
-      let data;
-      try {
-        data = JSON.parse(rawText);
-      } catch (e) {
-        lastError = new Error('Phản hồi từ Gemini API không phải JSON hợp lệ.');
-        continue;
+      if (allBad && triedCount === candidates.length) {
+        break;
       }
-
-      const text = extractInteractionText(data);
-      if (!text) {
-        lastError = new Error('Gemini không trả về nội dung văn bản.');
-        continue;
+      if (keys.every((k) => !!KEY_POOL_STATE.badKeys[k])) {
+        break;
       }
-
-      return {
-        id: data.id || null,
-        text,
-        raw: data,
-        model: FIXED_MODEL,
-        usedKey: apiKey,
-        keyIndex: keyNum,
-        totalKeys: keys.length,
-        viaProxy: false,
-      };
     }
 
     const reason = lastError ? lastError.message : 'Không rõ nguyên nhân.';
-    const finalErr = new Error(`Đã thử ${triedCount}/${keys.length} key nhưng đều thất bại: ${reason}`);
+    const finalErr = new Error(`Đã thử ${triedModels.size}/${MODEL_CHAIN.length} model (${Array.from(triedModels).join(', ')}) với ${keys.length} key nhưng đều thất bại: ${reason}`);
     if (lastError && lastError.status) finalErr.status = lastError.status;
     throw finalErr;
   }
@@ -456,6 +550,7 @@
     responseFormat,
     preferredKeySlot,
     preferredKey,
+    preferredModel,
     keysOverride,
     onKeySwitchFallbackInput,
   }) {
@@ -467,6 +562,7 @@
         previousInteractionId,
         responseFormat,
         preferredKey,
+        preferredModel,
         onKeySwitchFallbackInput,
       });
     }
@@ -480,6 +576,7 @@
         previousInteractionId,
         responseFormat,
         preferredKey,
+        preferredModel,
         onKeySwitchFallbackInput,
       });
     }
@@ -491,6 +588,7 @@
         previousInteractionId,
         responseFormat,
         preferredKeySlot,
+        preferredModel,
         onKeySwitchFallbackInput,
       });
     }
@@ -626,11 +724,12 @@
         ${statusBanner}
 
         <div>
-          <div class="block text-sm font-medium mb-1">Model Gemini (cố định)</div>
-          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm">
-            <span class="font-mono font-semibold text-teal-700 dark:text-teal-300">${FIXED_MODEL}</span>
-            <span class="${C.chip} bg-slate-200/80 text-slate-700 dark:bg-slate-700 dark:text-slate-200">🔒 Đã khóa 1 model</span>
+          <div class="block text-sm font-medium mb-1">Model Gemini (tự động chuyển dự phòng)</div>
+          <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm">
+            <span class="font-mono font-semibold text-teal-700 dark:text-teal-300">${esc(ACTIVE_MODEL)}</span>
+            <span class="${C.chip} bg-slate-200/80 text-slate-700 dark:bg-slate-700 dark:text-slate-200">🔀 Tự động reroute</span>
           </div>
+          <div class="mt-1.5 text-[11px] font-mono ${C.muted} leading-relaxed break-words">Thứ tự dự phòng: ${esc(MODEL_CHAIN.join(' → '))}</div>
         </div>
 
         <details ${usingProxy ? '' : 'open'} class="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5">
@@ -693,8 +792,8 @@
     if (btnEl) btnEl.disabled = true;
     statusEl.className = 'text-sm rounded-xl p-3 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200';
     statusEl.textContent = willUseProxy
-      ? `Đang kiểm tra kết nối qua Server Proxy (/api/gemini · ${FIXED_MODEL})…`
-      : `Đang kiểm tra kết nối trực tiếp tới ${FIXED_MODEL} (${customKeys.length} key cá nhân)…`;
+      ? `Đang kiểm tra kết nối qua Server Proxy (/api/gemini · ưu tiên ${PRIMARY_MODEL}, tự reroute)…`
+      : `Đang kiểm tra kết nối trực tiếp (ưu tiên ${PRIMARY_MODEL}, ${customKeys.length} key cá nhân)…`;
     statusEl.classList.remove('hidden');
 
     try {
@@ -732,9 +831,9 @@
     b.dataset.act = 'ai-settings';
     b.className = 'w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm hover:bg-slate-100 dark:hover:bg-slate-800';
     b.title = proxy
-      ? `Đang dùng Server Proxy (/api/gemini) · model ${FIXED_MODEL}`
+      ? `Đang dùng Server Proxy (/api/gemini) · model ${ACTIVE_MODEL} (tự động reroute)`
       : ok
-        ? `Đang dùng ${cfg.apiKeys.length} API key cá nhân · model ${FIXED_MODEL}`
+        ? `Đang dùng ${cfg.apiKeys.length} API key cá nhân · model ${ACTIVE_MODEL} (tự động reroute)`
         : 'Chưa có API key (chế độ file://)';
     b.innerHTML = `<span>🤖</span><span class="flex-1 text-left truncate">Cài đặt AI (Gemini)</span>${badgeText ? `<span class="text-[11px] font-mono ${C.muted}">${badgeText}</span>` : ''}<span class="ai-dot ${ok ? 'bg-emerald-500 ring-2 ring-emerald-200 dark:ring-emerald-900' : 'bg-slate-300 dark:bg-slate-600'}"></span>`;
     footerBox.appendChild(b);
@@ -840,7 +939,7 @@
       const nextCache = loadQuizCache();
       nextCache[key] = {
         createdAt: Date.now(),
-        model: FIXED_MODEL,
+        model: res.model || PRIMARY_MODEL,
         questions,
       };
       saveQuizCache(nextCache);
@@ -881,7 +980,7 @@
       box.innerHTML = `
         <div class="flex items-center gap-3 py-3 text-sm text-slate-600 dark:text-slate-300">
           <div class="ai-typing-dots text-teal-600 dark:text-teal-400"><span></span><span></span><span></span></div>
-          <span>Đang gọi <b>${FIXED_MODEL}</b> tạo 3 câu trắc nghiệm bám sát phần này…</span>
+          <span>Đang gọi <b>${esc(ACTIVE_MODEL)}</b> tạo 3 câu trắc nghiệm bám sát phần này…</span>
         </div>`;
       return;
     }
@@ -919,7 +1018,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200 dark:border-slate-700">
         <div class="flex flex-wrap items-center gap-2">
           <span class="font-semibold text-sm">📝 Trắc nghiệm nhanh (${total} câu)</span>
-          <span class="${C.chip} bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300">${FIXED_MODEL} · đã cache</span>
+          <span class="${C.chip} bg-slate-200/80 text-slate-700 dark:bg-slate-800 dark:text-slate-300">${esc(entry.model || PRIMARY_MODEL)} · đã cache</span>
         </div>
         <div class="flex items-center gap-1.5">
           <button type="button" data-act="ai-quiz-regen" data-sid="${esc(sid)}" data-lid="${esc(lid)}" data-sec="${secIdx}" class="${btn('Outline')} !py-1 !px-2.5 text-xs">↻ Tạo bộ câu khác</button>
@@ -1108,7 +1207,7 @@
       : `<div class="text-center py-6 px-3 text-xs ${C.muted}">
           <div class="text-2xl mb-2">✨</div>
           <p class="font-medium text-slate-700 dark:text-slate-200 mb-1">Chat AI tạm theo ngữ cảnh bài học</p>
-          <p>Lịch sử chỉ giữ trong phiên hiện tại (tải lại trang hoặc bấm 🗑 để xóa). ${proxy ? `Kết nối bảo mật qua Server Vercel · <code>${FIXED_MODEL}</code>.` : `Model <code>${FIXED_MODEL}</code>.`}</p>
+          <p>Lịch sử chỉ giữ trong phiên hiện tại (tải lại trang hoặc bấm 🗑 để xóa). ${proxy ? `Kết nối bảo mật qua Server Vercel · ưu tiên <code>${esc(ACTIVE_MODEL)}</code> (tự reroute khi quá tải).` : `Model <code>${esc(ACTIVE_MODEL)}</code> (tự reroute khi quá tải).`}</p>
           ${!ready ? `<button type="button" data-act="ai-settings" class="${btn('Primary')} !py-1.5 !px-3 text-xs mt-3">🤖 Cài đặt API key Gemini</button>` : ''}
         </div>`;
 
@@ -1120,7 +1219,7 @@
       <div class="ai-chat-panel fade-in" role="dialog" aria-label="Chat AI">
         <div class="px-4 py-3 bg-gradient-to-r from-indigo-600 to-teal-600 text-white flex items-center justify-between gap-2 shrink-0">
           <div class="min-w-0">
-            <div class="font-semibold text-sm flex items-center gap-1.5">✨ Trợ lý AI <span class="text-[11px] font-normal px-1.5 py-0.5 rounded bg-white/20 truncate">${FIXED_MODEL}</span></div>
+            <div class="font-semibold text-sm flex items-center gap-1.5">✨ Trợ lý AI <span class="text-[11px] font-normal px-1.5 py-0.5 rounded bg-white/20 truncate">${esc(ACTIVE_MODEL)}</span></div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
             <button type="button" data-act="ai-settings" class="p-1.5 rounded-lg hover:bg-white/20 text-sm" title="Cài đặt AI (Gemini)">⚙</button>
@@ -1211,6 +1310,7 @@
           previousInteractionId: sameThread ? AI_CHAT.previousInteractionId : undefined,
           preferredKeySlot: sameThread ? AI_CHAT.lastKeySlot : null,
           preferredKey: sameThread ? AI_CHAT.lastUsedKey : null,
+          preferredModel: sameThread ? AI_CHAT.lastModel : null,
           onKeySwitchFallbackInput: () => buildFallbackInput(AI_CHAT.messages, text),
         });
       } catch (err) {
@@ -1218,6 +1318,7 @@
           AI_CHAT.previousInteractionId = null;
           AI_CHAT.lastKeySlot = null;
           AI_CHAT.lastUsedKey = null;
+          AI_CHAT.lastModel = null;
           res = await callGeminiInteraction({
             input: buildFallbackInput(AI_CHAT.messages, text),
             systemInstruction,
@@ -1231,6 +1332,7 @@
       AI_CHAT.lastContextKey = ctx.key;
       AI_CHAT.lastKeySlot = res.viaProxy ? res.keySlot : null;
       AI_CHAT.lastUsedKey = res.viaProxy ? null : res.usedKey;
+      AI_CHAT.lastModel = res.model || PRIMARY_MODEL;
       AI_CHAT.messages.push({ id: 'a-' + Date.now(), role: 'assistant', text: res.text });
     } catch (e) {
       AI_CHAT.messages.push({ id: 'e-' + Date.now(), role: 'error', text: e.message });
@@ -1262,6 +1364,7 @@
     AI_CHAT.previousInteractionId = null;
     AI_CHAT.lastKeySlot = null;
     AI_CHAT.lastUsedKey = null;
+    AI_CHAT.lastModel = null;
     AI_CHAT.open = true;
 
     const prompt = `Hãy giải thích phần "${title}" thật dễ hiểu, nêu bản chất, các điểm dễ nhầm và cách ghi nhớ nhanh để làm bài thi.`;
@@ -1322,8 +1425,8 @@
         else injectSidebarAiButton();
         renderChatWidget();
         toast(parsed.length
-          ? `Đã lưu ${parsed.length} API key cá nhân (${FIXED_MODEL}).`
-          : (IS_HTTP_ORIGIN ? `Đã chuyển sang Server Proxy (/api/gemini · ${FIXED_MODEL}).` : 'Đã xóa danh sách API key.'));
+          ? `Đã lưu ${parsed.length} API key cá nhân (ưu tiên ${PRIMARY_MODEL}, tự reroute).`
+          : (IS_HTTP_ORIGIN ? `Đã chuyển sang Server Proxy (/api/gemini · ưu tiên ${PRIMARY_MODEL}, tự reroute).` : 'Đã xóa danh sách API key.'));
       },
       'ai-clear-quiz-cache': () => {
         if (!confirm('Xóa toàn bộ bộ câu hỏi trắc nghiệm nhanh đã lưu cache trong trình duyệt?')) return;
@@ -1393,6 +1496,7 @@
         AI_CHAT.previousInteractionId = null;
         AI_CHAT.lastKeySlot = null;
         AI_CHAT.lastUsedKey = null;
+        AI_CHAT.lastModel = null;
         renderChatWidget();
         toast('Đã xóa lịch sử chat tạm.');
       },
@@ -1401,6 +1505,7 @@
         AI_CHAT.previousInteractionId = null;
         AI_CHAT.lastKeySlot = null;
         AI_CHAT.lastUsedKey = null;
+        AI_CHAT.lastModel = null;
         renderChatWidget();
       },
       'ai-chat-quick': (el) => {
