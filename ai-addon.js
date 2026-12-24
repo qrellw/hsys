@@ -12,12 +12,25 @@
   const ATTEMPT_TIMEOUT_MS = 30000;
   const IS_HTTP_ORIGIN = /^https?:$/i.test(window.location.protocol);
 
-  const QUICK_PROMPTS = [
+  const QUICK_PROMPTS_DEFAULT = [
     { label: 'Giải thích dễ hiểu hơn', prompt: 'Hãy giải thích nội dung hiện tại thật dễ hiểu, đi từ bản chất rồi mới tới chi tiết, dùng ví dụ gần gũi.' },
     { label: 'Tóm tắt 3 ý chính', prompt: 'Hãy tóm tắt đúng 3 ý cốt lõi quan trọng nhất cần nhớ để đi thi từ nội dung hiện tại.' },
     { label: 'Cho ví dụ lâm sàng', prompt: 'Hãy cho 1–2 ví dụ lâm sàng / tình huống thực tế ngắn gọn minh họa cho kiến thức này và giải thích cơ chế.' },
     { label: 'Dễ nhầm chỗ nào?', prompt: 'Trong phần này sinh viên hay nhầm lẫn hoặc mất điểm ở những bẫy nào khi làm bài thi? Liệt kê rõ cách phân biệt.' },
   ];
+
+  const QUICK_PROMPTS_ET2100 = [
+    { label: 'Giải thích dễ hiểu hơn', prompt: 'Hãy giải thích nội dung hiện tại thật dễ hiểu bằng hình ảnh đời thường trước, rồi mới liên hệ sang code C++ và chỉ số mảng/con trỏ.' },
+    { label: '🔍 Trace từng dòng code', prompt: 'Hãy chọn ví dụ code C++ chính của phần này (hoặc đoạn code mình vừa dán) và kẻ bảng chạy tay (dry-run) từng bước gồm: dòng đang chạy, giá trị mọi biến/chỉ số/con trỏ và kết quả in ra màn hình.' },
+    { label: 'Tóm tắt 3 ý cốt lõi', prompt: 'Hãy tóm tắt đúng 3 ý cốt lõi quan trọng nhất cần nhớ để làm bài thi LMS/tự luận ET2100 từ nội dung hiện tại.' },
+    { label: 'Dễ nhầm bẫy LMS nào?', prompt: 'Trong phần này sinh viên hay mất điểm ở những bẫy chỉ số mảng, con trỏ, điều kiện dừng hay quy ước code thầy nào khi làm bài thi LMS? Liệt kê rõ cách tránh.' },
+  ];
+
+  function getQuickPrompts() {
+    return (typeof ROUTE !== 'undefined' && ROUTE.view === 'subject' && ROUTE.sid === 'et2100')
+      ? QUICK_PROMPTS_ET2100
+      : QUICK_PROMPTS_DEFAULT;
+  }
 
   // Trạng thái xoay vòng & cooldown key (cho chế độ tự nhập key offline file://)
   const KEY_POOL_STATE = {
@@ -1134,7 +1147,7 @@
         </div>
 
         <div class="px-3 pt-2 pb-1.5 border-t border-slate-200 dark:border-slate-800 flex gap-1.5 overflow-x-auto scrollbar-thin shrink-0">
-          ${QUICK_PROMPTS.map((q, idx) => `<button type="button" data-act="ai-chat-quick" data-qi="${idx}" class="whitespace-nowrap px-2.5 py-1 rounded-full text-xs border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition" ${AI_CHAT.sending ? 'disabled' : ''}>${esc(q.label)}</button>`).join('')}
+          ${getQuickPrompts().map((q, idx) => `<button type="button" data-act="ai-chat-quick" data-qi="${idx}" class="whitespace-nowrap px-2.5 py-1 rounded-full text-xs border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition" ${AI_CHAT.sending ? 'disabled' : ''}>${esc(q.label)}</button>`).join('')}
         </div>
 
         <div class="p-3 pt-1.5 flex items-end gap-2 shrink-0">
@@ -1361,7 +1374,7 @@
         renderChatWidget();
       },
       'ai-chat-quick': (el) => {
-        const q = QUICK_PROMPTS[Number(el.dataset.qi)];
+        const q = getQuickPrompts()[Number(el.dataset.qi)];
         if (q) sendChatMessage(q.prompt);
       },
       'ai-chat-send': () => sendChatMessage(),

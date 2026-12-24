@@ -14,10 +14,12 @@ if ($SourceFile) {
   $defaultOld = Join-Path $rootDir 'index (3).html'
   $srcPath = if (Test-Path -LiteralPath $defaultNew) { $defaultNew } else { $defaultOld }
 }
-$cssPath    = Join-Path $appDir 'ai-addon.css'
-$jsPath     = Join-Path $appDir 'ai-addon.js'
-$etDataPath = Join-Path $appDir 'et2100-data.js'
-$outPath    = Join-Path $appDir 'index.html'
+$cssPath     = Join-Path $appDir 'ai-addon.css'
+$jsPath      = Join-Path $appDir 'ai-addon.js'
+$etDataPath  = Join-Path $appDir 'et2100-data.js'
+$etVizCss    = Join-Path $appDir 'et2100-viz.css'
+$etVizJs     = Join-Path $appDir 'et2100-viz.js'
+$outPath     = Join-Path $appDir 'index.html'
 
 if (-not (Test-Path -LiteralPath $srcPath)) {
   throw "Không tìm thấy file gốc: $srcPath"
@@ -56,6 +58,10 @@ if ($headIdx -lt 0) {
 }
 
 $styleTag = "`r`n<style id=""ai-addon-style"">`r`n$css`r`n</style>`r`n"
+if (Test-Path -LiteralPath $etVizCss) {
+  $vizCssText = [System.IO.File]::ReadAllText($etVizCss, $utf8NoBom)
+  $styleTag += "<style id=""et2100-viz-style"">`r`n$vizCssText`r`n</style>`r`n"
+}
 $html = $html.Insert($headIdx, $styleTag)
 
 $bodyIdx = $html.LastIndexOf('</body>', [System.StringComparison]::OrdinalIgnoreCase)
@@ -64,6 +70,10 @@ if ($bodyIdx -lt 0) {
 }
 
 $scriptTag = "`r`n<script id=""ai-addon-script"">`r`n$js`r`n</script>`r`n"
+if (Test-Path -LiteralPath $etVizJs) {
+  $vizJsText = [System.IO.File]::ReadAllText($etVizJs, $utf8NoBom)
+  $scriptTag += "<script id=""et2100-viz-script"">`r`n$vizJsText`r`n</script>`r`n"
+}
 $html = $html.Insert($bodyIdx, $scriptTag)
 
 [System.IO.File]::WriteAllText($outPath, $html, $utf8NoBom)
