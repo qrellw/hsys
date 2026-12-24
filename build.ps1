@@ -14,9 +14,10 @@ if ($SourceFile) {
   $defaultOld = Join-Path $rootDir 'index (3).html'
   $srcPath = if (Test-Path -LiteralPath $defaultNew) { $defaultNew } else { $defaultOld }
 }
-$cssPath = Join-Path $appDir 'ai-addon.css'
-$jsPath  = Join-Path $appDir 'ai-addon.js'
-$outPath = Join-Path $appDir 'index.html'
+$cssPath    = Join-Path $appDir 'ai-addon.css'
+$jsPath     = Join-Path $appDir 'ai-addon.js'
+$etDataPath = Join-Path $appDir 'et2100-data.js'
+$outPath    = Join-Path $appDir 'index.html'
 
 if (-not (Test-Path -LiteralPath $srcPath)) {
   throw "Không tìm thấy file gốc: $srcPath"
@@ -32,6 +33,22 @@ $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $html = [System.IO.File]::ReadAllText($srcPath, $utf8NoBom)
 $css  = [System.IO.File]::ReadAllText($cssPath, $utf8NoBom)
 $js   = [System.IO.File]::ReadAllText($jsPath, $utf8NoBom)
+
+# Inject extra subjects (e.g. ET2100) right after <script id="study-data">...</script>
+if (Test-Path -LiteralPath $etDataPath) {
+  $etJs = [System.IO.File]::ReadAllText($etDataPath, $utf8NoBom)
+  $sdStart = $html.IndexOf('<script id="study-data">', [System.StringComparison]::OrdinalIgnoreCase)
+  if ($sdStart -lt 0) {
+    throw "Không tìm thấy thẻ <script id=`"study-data`"> trong $srcPath"
+  }
+  $closeTag = '</script>'
+  $sdEnd = $html.IndexOf($closeTag, $sdStart, [System.StringComparison]::OrdinalIgnoreCase)
+  if ($sdEnd -lt 0) {
+    throw "Không tìm thấy thẻ đóng </script> của study-data trong $srcPath"
+  }
+  $etTag = "`r`n<script id=""et2100-data"">`r`n$etJs`r`n</script>"
+  $html = $html.Insert($sdEnd + $closeTag.Length, $etTag)
+}
 
 $headIdx = $html.LastIndexOf('</head>', [System.StringComparison]::OrdinalIgnoreCase)
 if ($headIdx -lt 0) {

@@ -290,3 +290,61 @@ html.ai-sidebar-collapsed .ai-sidebar-edge-toggle {
     display: none !important;
   }
 }
+
+/* ====== Code Blocks & Dry-run Trace Tables (ET2100) ====== */
+.prose-lesson pre,
+.et-code {
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 0.75rem;
+  padding: 0.85rem 1rem;
+  margin: 0.75em 0;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  border: 1px solid #1e293b;
+  tab-size: 2;
+}
+.prose-lesson pre code,
+.et-code code {
+  background: transparent !important;
+  color: inherit !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  font-size: inherit !important;
+  white-space: pre;
+}
+.dark .prose-lesson pre,
+.dark .et-code {
+  background: #020617;
+  border-color: #334155;
+}
+.et-trace {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82rem;
+}
+.et-trace td,
+.et-trace th {
+  text-align: center !important;
+  white-space: nowrap;
+}
+.et-diagram {
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+  margin: 0.75em 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre;
+  color: #0f172a;
+}
+.dark .et-diagram {
+  background: #0f172a;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
