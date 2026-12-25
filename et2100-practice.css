@@ -400,12 +400,119 @@
   }
 }
 
+/* Streamlined ET2100 practice take & result views */
+.et-prac-wrap {
+  max-width: 56rem;
+  margin: 0 auto;
+}
+.et-prac-topbar,
+.et-prac-res-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1.05rem;
+  margin-bottom: 1rem;
+  border-radius: 0.9rem;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+.dark .et-prac-topbar,
+.dark .et-prac-res-head {
+  border-color: #334155;
+  background: rgba(15, 23, 42, 0.85);
+}
+.et-prac-res-head.is-ok {
+  border-color: #5eead4;
+  background: linear-gradient(135deg, #f0fdfa, #ecfdf5);
+}
+.dark .et-prac-res-head.is-ok {
+  border-color: #0f766e;
+  background: linear-gradient(135deg, rgba(19, 78, 74, 0.35), rgba(6, 78, 59, 0.25));
+}
+.et-prac-res-head.is-bad {
+  border-color: #fda4af;
+  background: linear-gradient(135deg, #fff1f2, #fffbeb);
+}
+.dark .et-prac-res-head.is-bad {
+  border-color: #9f1239;
+  background: linear-gradient(135deg, rgba(136, 19, 55, 0.3), rgba(120, 53, 15, 0.22));
+}
+.et-prac-badge-ok,
+.et-prac-badge-bad {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.65rem;
+  border-radius: 9999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.et-prac-badge-ok {
+  background: #0d9488;
+  color: #ffffff;
+}
+.et-prac-badge-bad {
+  background: #e11d48;
+  color: #ffffff;
+}
+.et-prac-input-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.75rem;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+}
+.dark .et-prac-input-row {
+  border-color: #334155;
+  background: rgba(30, 41, 59, 0.55);
+}
+.et-prac-trap-box {
+  margin-top: 0.9rem;
+  padding: 0.8rem 0.95rem;
+  border-radius: 0.75rem;
+  border: 1px solid #fecdd3;
+  border-left: 4px solid #f43f5e;
+  background: rgba(255, 241, 242, 0.85);
+}
+.dark .et-prac-trap-box {
+  border-color: #881337;
+  border-left-color: #fb7185;
+  background: rgba(136, 19, 55, 0.22);
+}
+.et-prac-trap-box code {
+  font-size: 0.83em;
+  background: rgba(148, 163, 184, 0.2);
+  padding: 0.08em 0.3em;
+  border-radius: 0.25em;
+  overflow-wrap: anywhere;
+}
+.et-prac-foot-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: 1.15rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e2e8f0;
+}
+.dark .et-prac-foot-nav {
+  border-top-color: #334155;
+}
+
 @media print {
   .et-gen-bar,
   .et-filter-pills,
   .et-return-banner,
   .et-wrong-summary,
-  .et-diag-box {
+  .et-diag-box,
+  .et-prac-trap-box,
+  .et-prac-foot-nav {
     display: none !important;
   }
 }

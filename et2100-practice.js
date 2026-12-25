@@ -2259,6 +2259,38 @@ ${formatAdjListHTML(V, g.adj)}
   }
 
   /* ============================== 11. HOST APP HOOKS (SAFE FOR hsys & ett) ============================== */
+  function getAdjacentPractice(e) {
+    if (!e || !e.group) return { prev: null, next: null };
+    const g = GROUP_MAP[e.group];
+    if (!g) return { prev: null, next: null };
+    const gLow = g.id.toLowerCase();
+    const prev = e.no > 1
+      ? getExam(SID, `et-bt-${gLow}-${pad2(e.no - 1)}`)
+      : null;
+    let next = null;
+    if (e.no < PER_GROUP) {
+      next = getExam(SID, `et-bt-${gLow}-${pad2(e.no + 1)}`);
+    } else {
+      const nextGroup = GROUPS[(g.index + 1) % GROUPS.length];
+      if (nextGroup) next = getExam(SID, `et-bt-${nextGroup.id.toLowerCase()}-01`);
+    }
+    return { prev, next };
+  }
+
+  function renderPracticePartInputs(q, d) {
+    const v = (d.short || {})[q.id] || {};
+    return (q.parts || []).map((p) => {
+      const val = v[p.id] == null ? '' : v[p.id];
+      const field = p.kind === 'choice'
+        ? `<select data-input="short" data-qid="${esc(q.id)}" data-pid="${esc(p.id)}" data-qi="0" class="${C.input} !w-auto min-w-[12rem]"><option value="">— chọn —</option>${(p.options || []).map((o, oi) => `<option value="${oi}" ${String(val) === String(oi) ? 'selected' : ''}>${esc(plain(o))}</option>`).join('')}</select>`
+        : `<input data-input="short" data-etp-submit-enter="1" data-qid="${esc(q.id)}" data-pid="${esc(p.id)}" data-qi="0" value="${esc(val)}" ${p.kind === 'num' ? 'inputmode="decimal" placeholder="Nhập số"' : 'placeholder="Nhập đáp án"'} autocomplete="off" class="${C.input} !w-44 font-mono">`;
+      return `<div class="et-prac-input-row">
+        <div class="prose-lesson flex-1 min-w-[9rem] !leading-snug font-medium">${p.label}</div>
+        <div class="flex items-center gap-2">${field}${p.unit ? `<span class="text-sm font-medium">${p.unit}</span>` : ''}</div>
+      </div>`;
+    }).join('');
+  }
+
   function attachHooks() {
     if (typeof gradePart === 'function' && !gradePart.__et2100Wrapped) {
       const origGradePart = gradePart;
@@ -2452,6 +2484,184 @@ ${formatAdjListHTML(V, g.adj)}
       };
     }
 
+    if (typeof submitExam === 'function' && !submitExam.__et2100Wrapped) {
+      const origSubmitExam = submitExam;
+      const wrappedSubmitExam = function (sid, eid) {
+        const e = typeof getExam === 'function' ? getExam(sid, eid) : null;
+        if (sid !== SID || !e || !isPractice(e)) {
+          return origSubmitExam.apply(this, arguments);
+        }
+        const k = exKey(sid, eid);
+        const d = (P.drafts && P.drafts[k]) || { answers: {}, mcq: {}, short: {} };
+        const score = typeof recScore === 'function' ? recScore(e, d) : 0;
+        const max = typeof examMax === 'function' ? examMax(e) : 10;
+        const att = {
+          id: uid('a'),
+          date: Date.now(),
+          answers: d.answers || {},
+          mcq: d.mcq || {},
+          short: d.short || {},
+          ticks: {},
+          wrongQ: {},
+          selfScore: {},
+          usedSec: 0,
+          score,
+          max
+        };
+        P.attempts[k] = (P.attempts[k] || []).concat(att);
+        if (P.drafts && P.drafts[k]) delete P.drafts[k];
+        if (P.pending && P.pending[k]) delete P.pending[k];
+        if (typeof syncMistakes === 'function') syncMistakes(sid, e, att);
+        if (typeof saveP === 'function') saveP();
+        go(`#/s/${SID}/result/${eid}/${att.id}`);
+      };
+      wrappedSubmitExam.__et2100Wrapped = true;
+      submitExam = wrappedSubmitExam;
+    }
+
+    if (typeof viewExamTake === 'function' && !viewExamTake.__et2100Wrapped) {
+      const origViewExamTake = viewExamTake;
+      const wrappedViewExamTake = function (sid, eid) {
+        const e = typeof getExam === 'function' ? getExam(sid, eid) : null;
+        if (sid !== SID || !e || !isPractice(e)) {
+          return origViewExamTake.apply(this, arguments);
+        }
+        const k = exKey(sid, eid);
+        if (P.pending && P.pending[k]) {
+          delete P.pending[k];
+          if (typeof saveP === 'function') saveP();
+        }
+        const d = ensureDraft(sid, eid);
+        const q = e.questions && e.questions[0];
+        if (!q) return `<div class="${C.card} p-6">Bài tập chưa có nội dung.</div>`;
+        const g = GROUP_MAP[e.group] || {};
+        const { prev, next } = getAdjacentPractice(e);
+        return `
+        <div class="et-prac-wrap">
+          <div class="et-prac-topbar">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+              <button type="button" data-etp-act="back-practice-group" data-gid="${esc(e.group)}" class="text-sm ${C.muted} hover:underline">← Bài tập</button>
+              <span class="${C.chip} bg-slate-100 dark:bg-slate-800 font-mono">${esc(e.code)}</span>
+              <span class="font-semibold text-sm truncate">${esc(g.plain || e.group)} · ${LV_NAME[e.level]} (${e.no}/${PER_GROUP})</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${prev ? `<a href="#/s/${SID}/exam/${esc(prev.id)}" class="${btn('Outline')} !py-1 !px-2.5 text-xs">← Trước</a>` : ''}
+              ${next ? `<a href="#/s/${SID}/exam/${esc(next.id)}" class="${btn('Outline')} !py-1 !px-2.5 text-xs">Sau →</a>` : ''}
+            </div>
+          </div>
+          <section class="${C.card} p-5 lg:p-6">
+            <div class="prose-lesson mb-5">${wrapTables(q.prompt)}</div>
+            <div class="space-y-2.5">${renderPracticePartInputs(q, d)}</div>
+            <div class="et-prac-foot-nav">
+              <button type="button" data-act="submit-exam" data-eid="${esc(eid)}" class="${btn('Primary')} !px-5 !py-2.5">✅ Kiểm tra đáp án</button>
+              ${next ? `<a href="#/s/${SID}/exam/${esc(next.id)}" class="${btn('Outline')} !py-2 !px-3.5 text-sm">Bỏ qua · Bài sau (${esc(next.code)}) →</a>` : ''}
+            </div>
+            <div class="text-xs ${C.muted} mt-2.5">Mẹo: gõ xong bấm <b>Enter</b> để kiểm tra ngay.</div>
+          </section>
+        </div>`;
+      };
+      wrappedViewExamTake.__et2100Wrapped = true;
+      viewExamTake = wrappedViewExamTake;
+    }
+
+    if (typeof viewResult === 'function' && !viewResult.__et2100Wrapped) {
+      const origViewResult = viewResult;
+      const wrappedViewResult = function (sid, eid, src) {
+        const e = typeof getExam === 'function' ? getExam(sid, eid) : null;
+        if (sid !== SID || !e || !isPractice(e)) {
+          return origViewResult.apply(this, arguments);
+        }
+        const k = exKey(sid, eid);
+        let rec = getRec(sid, eid, src);
+        if (!rec && src === 'new') {
+          const ats = (P.attempts && P.attempts[k]) || [];
+          rec = ats.length ? ats[ats.length - 1] : null;
+        }
+        const q = e.questions && e.questions[0];
+        if (!rec || !q) {
+          return `<div class="${C.card} p-6">Không tìm thấy bài làm. <button type="button" data-etp-act="back-practice-group" data-gid="${esc(e.group || '')}" class="underline">← Quay lại Bài tập</button></div>`;
+        }
+        const max = examMax(e);
+        const score = recScore(e, rec);
+        const allOk = score + 1e-9 >= max;
+        const { prev, next } = getAdjacentPractice(e);
+        const v = (rec.short && rec.short[q.id]) || {};
+        const parts = q.parts || [];
+        const rowsHtml = parts.map((p) => {
+          const gr = gradePart(p, v[p.id]);
+          const ok = gr === 'ok' || gr === 'near';
+          const uStr = v[p.id] == null || String(v[p.id]).trim() === '' ? '—' : fmtUserPart(p, v[p.id]);
+          return `<tr>
+            <td class="py-2 pr-3 prose-lesson !leading-snug">${p.label}</td>
+            <td class="py-2 pr-3 font-mono">${esc(uStr)}</td>
+            <td class="py-2 pr-3 font-mono font-semibold text-teal-700 dark:text-teal-300">${esc(fmtAnswer(p))}</td>
+            <td class="py-2 text-right font-semibold ${ok ? 'text-teal-700 dark:text-teal-300' : 'text-rose-600 dark:text-rose-400'}">${ok ? '✓ Đúng' : '✗ Sai'}</td>
+          </tr>`;
+        }).join('');
+
+        const badParts = parts.filter((p) => {
+          const gr = gradePart(p, v[p.id]);
+          return gr !== 'ok' && gr !== 'near';
+        });
+        const trapHtml = !allOk
+          ? `<div class="et-prac-trap-box no-print">
+              ${badParts.map((p) => {
+                const hint = diagnoseWrongPart(q, p, v[p.id]);
+                return `<div class="text-sm mb-1.5">↳ <b>${esc(plain(p.label))}</b>: ${hint}</div>`;
+              }).join('')}
+              ${q.mistakeGuide ? `<div class="text-sm mt-1.5 opacity-90">${q.mistakeGuide}</div>` : ''}
+              <div class="mt-2.5">
+                <button type="button" data-etp-act="ask-ai-wrong" data-qi="0" class="${btn('Indigo')} !py-1 !px-2.5 text-xs">✨ Hỏi AI giải thích lỗi</button>
+              </div>
+            </div>`
+          : '';
+
+        const nextLabel = next
+          ? (next.group === e.group ? `Bài sau (${next.code}) →` : `Dạng tiếp theo (${next.code}) →`)
+          : '';
+
+        return `
+        <div class="et-prac-wrap">
+          <div class="et-prac-res-head ${allOk ? 'is-ok' : 'is-bad'}">
+            <div class="flex flex-wrap items-center gap-2 min-w-0">
+              <button type="button" data-etp-act="back-practice-group" data-gid="${esc(e.group)}" class="text-sm ${C.muted} hover:underline">← Bài tập</button>
+              <span class="${C.chip} bg-white/80 dark:bg-slate-900/70 font-mono">${esc(e.code)}</span>
+              <span class="${allOk ? 'et-prac-badge-ok' : 'et-prac-badge-bad'}">${allOk ? `✅ Đúng (${fmtNum(score)}/${fmtNum(max)})` : `❌ Sai (${fmtNum(score)}/${fmtNum(max)})`}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              ${prev ? `<a href="#/s/${SID}/exam/${esc(prev.id)}" class="${btn('Outline')} !py-1.5 !px-3 text-xs">← Trước</a>` : ''}
+              <button type="button" data-etp-act="retry-practice" data-eid="${esc(eid)}" class="${btn('Outline')} !py-1.5 !px-3 text-xs">↻ Làm lại</button>
+              ${next ? `<a href="#/s/${SID}/exam/${esc(next.id)}" class="${btn('Primary')} !py-1.5 !px-3.5 text-xs">${esc(nextLabel)}</a>` : ''}
+            </div>
+          </div>
+
+          <section class="${C.card} p-5 lg:p-6">
+            <div class="table-wrap">
+              <table class="w-full text-sm et-prac-ans-table">
+                <thead><tr class="text-left text-xs ${C.muted}"><th class="py-2 pr-3">Ý</th><th class="py-2 pr-3">Bạn nhập</th><th class="py-2 pr-3">Đáp án đúng</th><th class="py-2 text-right">KQ</th></tr></thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">${rowsHtml}</tbody>
+              </table>
+            </div>
+            ${trapHtml}
+            <details class="mt-4 rounded-xl border border-slate-200 dark:border-slate-700" open>
+              <summary class="px-4 py-2.5 font-semibold text-sm cursor-pointer"><span class="chev">▸</span> 📘 Lời giải từng bước</summary>
+              <div class="px-4 pb-3.5 prose-lesson text-sm">${wrapTables(q.solution || '')}${q.explanation ? `<p class="text-xs ${C.muted} mt-2"><b>Lưu ý:</b> ${q.explanation}</p>` : ''}</div>
+            </details>
+            <details class="mt-3 rounded-xl border border-slate-200 dark:border-slate-700">
+              <summary class="px-4 py-2.5 font-semibold text-sm cursor-pointer ${C.muted}"><span class="chev">▸</span> 📄 Xem lại đề bài</summary>
+              <div class="px-4 pb-3.5 prose-lesson text-sm">${wrapTables(q.prompt)}</div>
+            </details>
+            <div class="et-prac-foot-nav">
+              <button type="button" data-etp-act="retry-practice" data-eid="${esc(eid)}" class="${btn('Outline')} !py-2 !px-4 text-sm">↻ Làm lại bài này</button>
+              ${next ? `<a href="#/s/${SID}/exam/${esc(next.id)}" class="${btn('Primary')} !py-2 !px-5 text-sm">${esc(nextLabel)}</a>` : ''}
+            </div>
+          </section>
+        </div>`;
+      };
+      wrappedViewResult.__et2100Wrapped = true;
+      viewResult = wrappedViewResult;
+    }
+
     if (typeof afterRender === 'function') {
       const origAfterRender = afterRender;
       afterRender = function () {
@@ -2509,11 +2719,19 @@ ${formatAdjListHTML(V, g.adj)}
       mainWrap.insertBefore(banner, mainWrap.firstChild);
     }
 
-    // 3. Result screen: wrong summary card + per-question closed-loop error diagnosis
+    // 3. Result screen: keep concise for practice exercises, full diagnosis for mock exams
     if (ROUTE.tab === 'result' && ROUTE.a) {
       const e = getExam(SID, ROUTE.a);
       const rec = e && getRec(SID, ROUTE.a, ROUTE.b);
       if (!e || !rec) return;
+
+      // Remove irrelevant "Copy for Claude" buttons on ET2100 result screens
+      if (mainWrap) {
+        mainWrap.querySelectorAll('[data-act="copy-claude"], [data-act="copy-claude-all"]').forEach((n) => n.remove());
+      }
+
+      // Practice exercises already show a streamlined answer + trap hint + Next button in viewResult
+      if (isPractice(e)) return;
 
       const weakGroupCounts = {};
       const wrongItems = [];
@@ -2759,6 +2977,28 @@ ${formatAdjListHTML(V, g.adj)}
       return;
     }
 
+    if (act === 'back-practice-group') {
+      const gid = el.dataset.gid;
+      if (gid && GROUP_MAP[gid]) {
+        try { sessionStorage.setItem(KEY_FOCUS_GROUP, gid); } catch (e) { /* ignore */ }
+      }
+      go(`#/s/${SID}/practice`);
+      return;
+    }
+
+    if (act === 'retry-practice') {
+      const eid = el.dataset.eid;
+      if (!eid) return;
+      if (typeof P !== 'undefined' && P) {
+        const k = exKey(SID, eid);
+        if (P.drafts && P.drafts[k]) delete P.drafts[k];
+        if (P.pending && P.pending[k]) delete P.pending[k];
+        if (typeof saveP === 'function') saveP();
+      }
+      go(`#/s/${SID}/exam/${eid}`);
+      return;
+    }
+
     if (act === 'ask-ai-wrong') {
       const qi = Number(el.dataset.qi);
       if (typeof ROUTE === 'undefined' || !ROUTE.a) return;
@@ -2834,10 +3074,20 @@ ${formatAdjListHTML(V, g.adj)}
   if (typeof window !== 'undefined') window.ET2100PracticeGen = API;
   globalThis.__ET2100_PRACTICE = API;
 
+  function handleKeyDown(ev) {
+    if (ev.key !== 'Enter') return;
+    const t = ev.target;
+    if (!t || !t.matches || !t.matches('input[data-etp-submit-enter]')) return;
+    if (typeof ROUTE === 'undefined' || ROUTE.view !== 'subject' || ROUTE.sid !== SID || ROUTE.tab !== 'exam' || !ROUTE.a) return;
+    ev.preventDefault();
+    if (typeof submitExam === 'function') submitExam(SID, ROUTE.a);
+  }
+
   if (typeof document !== 'undefined' && document.getElementById('main') && !window.__ET2100_PRACTICE_MOUNTED) {
     window.__ET2100_PRACTICE_MOUNTED = true;
     attachHooks();
     document.addEventListener('click', handleActionClick);
+    document.addEventListener('keydown', handleKeyDown);
     try {
       if (typeof addPracticeExams === 'function') addPracticeExams();
       if (typeof buildIndex === 'function') buildIndex();
