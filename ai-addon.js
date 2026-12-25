@@ -1020,7 +1020,7 @@
         key: `sec:${fs.sid}:${fs.lid}:${fs.secIdx}`,
         label: `📌 Phần: ${fs.title}`,
         canUnpin: true,
-        text: `Môn: ${fs.subjectName}\nBài học: ${fs.lessonTitle}\nPhần đang tập trung: ${fs.title}\n\nNội dung phần:\n${fs.text.slice(0, 9500)}`,
+        text: `Môn: ${fs.subjectName}\nBài học: ${fs.lessonTitle}\nPhần đang tập trung: ${fs.title}\n\nNội dung phần:\n${String(fs.text || '').slice(0, 9500)}`,
       };
     }
 
@@ -1391,6 +1391,19 @@
       }
     }
   });
+
+  // Expose helper for external modules (e.g. ET2100 error diagnosis)
+  window.__AI_CHAT_ASK = function (promptText, focusObj) {
+    AI_CHAT.open = true;
+    if (AI_CHAT.sending) {
+      renderChatWidget();
+      toast('AI đang trả lời câu trước, vui lòng đợi xong rồi bấm lại nhé.', 'warn');
+      return;
+    }
+    if (focusObj && focusObj.title) AI_CHAT.focusedSection = focusObj;
+    renderChatWidget();
+    if (promptText) sendChatMessage(promptText);
+  };
 
   // Khởi tạo ngay trên trang đã render sẵn trước khi script này nạp
   applySidebarCollapsed(isSidebarCollapsed());

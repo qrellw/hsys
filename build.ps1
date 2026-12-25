@@ -19,6 +19,8 @@ $jsPath      = Join-Path $appDir 'ai-addon.js'
 $etDataPath  = Join-Path $appDir 'et2100-data.js'
 $etVizCss    = Join-Path $appDir 'et2100-viz.css'
 $etVizJs     = Join-Path $appDir 'et2100-viz.js'
+$etPracCss   = Join-Path $appDir 'et2100-practice.css'
+$etPracJs    = Join-Path $appDir 'et2100-practice.js'
 $outPath     = Join-Path $appDir 'index.html'
 
 if (-not (Test-Path -LiteralPath $srcPath)) {
@@ -62,6 +64,10 @@ if (Test-Path -LiteralPath $etVizCss) {
   $vizCssText = [System.IO.File]::ReadAllText($etVizCss, $utf8NoBom)
   $styleTag += "<style id=""et2100-viz-style"">`r`n$vizCssText`r`n</style>`r`n"
 }
+if (Test-Path -LiteralPath $etPracCss) {
+  $pracCssText = [System.IO.File]::ReadAllText($etPracCss, $utf8NoBom)
+  $styleTag += "<style id=""et2100-practice-style"">`r`n$pracCssText`r`n</style>`r`n"
+}
 $html = $html.Insert($headIdx, $styleTag)
 
 $bodyIdx = $html.LastIndexOf('</body>', [System.StringComparison]::OrdinalIgnoreCase)
@@ -73,6 +79,10 @@ $scriptTag = "`r`n<script id=""ai-addon-script"">`r`n$js`r`n</script>`r`n"
 if (Test-Path -LiteralPath $etVizJs) {
   $vizJsText = [System.IO.File]::ReadAllText($etVizJs, $utf8NoBom)
   $scriptTag += "<script id=""et2100-viz-script"">`r`n$vizJsText`r`n</script>`r`n"
+}
+if (Test-Path -LiteralPath $etPracJs) {
+  $pracJsText = [System.IO.File]::ReadAllText($etPracJs, $utf8NoBom)
+  $scriptTag += "<script id=""et2100-practice-script"">`r`n$pracJsText`r`n</script>`r`n"
 }
 $html = $html.Insert($bodyIdx, $scriptTag)
 
