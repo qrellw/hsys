@@ -17,6 +17,7 @@ if ($SourceFile) {
 $cssPath     = Join-Path $appDir 'ai-addon.css'
 $jsPath      = Join-Path $appDir 'ai-addon.js'
 $etDataPath  = Join-Path $appDir 'et2100-data.js'
+$hsysPatchPath = Join-Path $appDir 'hsys-patch.js'
 $etVizCss    = Join-Path $appDir 'et2100-viz.css'
 $etVizJs     = Join-Path $appDir 'et2100-viz.js'
 $etPracCss   = Join-Path $appDir 'et2100-practice.css'
@@ -38,9 +39,17 @@ $html = [System.IO.File]::ReadAllText($srcPath, $utf8NoBom)
 $css  = [System.IO.File]::ReadAllText($cssPath, $utf8NoBom)
 $js   = [System.IO.File]::ReadAllText($jsPath, $utf8NoBom)
 
-# Inject extra subjects (e.g. ET2100) right after <script id="study-data">...</script>
+# Inject HSYS patches & extra subjects (e.g. ET2100) right after <script id="study-data">...</script>
+$postStudyData = ''
+if (Test-Path -LiteralPath $hsysPatchPath) {
+  $hsysPatchJs = [System.IO.File]::ReadAllText($hsysPatchPath, $utf8NoBom)
+  $postStudyData += "`r`n<script id=""hsys-patch"">`r`n$hsysPatchJs`r`n</script>"
+}
 if (Test-Path -LiteralPath $etDataPath) {
   $etJs = [System.IO.File]::ReadAllText($etDataPath, $utf8NoBom)
+  $postStudyData += "`r`n<script id=""et2100-data"">`r`n$etJs`r`n</script>"
+}
+if ($postStudyData) {
   $sdStart = $html.IndexOf('<script id="study-data">', [System.StringComparison]::OrdinalIgnoreCase)
   if ($sdStart -lt 0) {
     throw "Không tìm thấy thẻ <script id=`"study-data`"> trong $srcPath"
@@ -50,8 +59,7 @@ if (Test-Path -LiteralPath $etDataPath) {
   if ($sdEnd -lt 0) {
     throw "Không tìm thấy thẻ đóng </script> của study-data trong $srcPath"
   }
-  $etTag = "`r`n<script id=""et2100-data"">`r`n$etJs`r`n</script>"
-  $html = $html.Insert($sdEnd + $closeTag.Length, $etTag)
+  $html = $html.Insert($sdEnd + $closeTag.Length, $postStudyData)
 }
 
 $headIdx = $html.LastIndexOf('</head>', [System.StringComparison]::OrdinalIgnoreCase)

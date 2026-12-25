@@ -9844,6 +9844,27 @@ const STUDY_DATA = {
  ]
 };
 </script>
+<script id="hsys-patch">
+(function () {
+  'use strict';
+  if (typeof STUDY_DATA === 'undefined' || !Array.isArray(STUDY_DATA.subjects)) return;
+
+  const REMOVED_IDS = new Set(['b-insulin']);
+  const hsys = STUDY_DATA.subjects.find((s) => s && s.id === 'hsys');
+  if (!hsys) return;
+
+  hsys.lessons = (hsys.lessons || []).filter((l) => l && !REMOVED_IDS.has(l.id));
+  hsys.flashcards = (hsys.flashcards || []).filter((f) => f && !REMOVED_IDS.has(f.lessonId));
+  (hsys.exams || []).forEach((e) => {
+    (e.questions || []).forEach((q) => {
+      if (Array.isArray(q.lessonIds)) {
+        q.lessonIds = q.lessonIds.filter((id) => !REMOVED_IDS.has(id));
+      }
+    });
+  });
+})();
+
+</script>
 <script id="et2100-data">
 (function () {
   'use strict';
@@ -15712,6 +15733,33 @@ window.addEventListener('load', () => {
     renderChatWidget();
     if (promptText) sendChatMessage(promptText);
   };
+
+  // Dọn tham chiếu bài đã bỏ (b-insulin) khỏi tiến độ/lịch ôn cũ đã lưu trong localStorage
+  (function cleanupRemovedHsysLessons() {
+    if (typeof P === 'undefined' || !P) return;
+    const REMOVED = new Set(['b-insulin']);
+    let changed = false;
+    if (P.plan && P.plan.hsys && Array.isArray(P.plan.hsys.days)) {
+      P.plan.hsys.days.forEach((d) => {
+        if (!d || !Array.isArray(d.tasks)) return;
+        const before = d.tasks.length;
+        d.tasks = d.tasks.filter((t) => !(t && t.type === 'lesson' && REMOVED.has(t.ref)));
+        if (d.tasks.length !== before) {
+          changed = true;
+          P.plan.hsys.gen = '';
+        }
+      });
+    }
+    if (P.lessonStatus && P.lessonStatus.hsys) {
+      REMOVED.forEach((id) => {
+        if (Object.prototype.hasOwnProperty.call(P.lessonStatus.hsys, id)) {
+          delete P.lessonStatus.hsys[id];
+          changed = true;
+        }
+      });
+    }
+    if (changed && typeof saveP === 'function') saveP();
+  })();
 
   // Khởi tạo ngay trên trang đã render sẵn trước khi script này nạp
   applySidebarCollapsed(isSidebarCollapsed());

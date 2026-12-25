@@ -1405,6 +1405,33 @@
     if (promptText) sendChatMessage(promptText);
   };
 
+  // Dọn tham chiếu bài đã bỏ (b-insulin) khỏi tiến độ/lịch ôn cũ đã lưu trong localStorage
+  (function cleanupRemovedHsysLessons() {
+    if (typeof P === 'undefined' || !P) return;
+    const REMOVED = new Set(['b-insulin']);
+    let changed = false;
+    if (P.plan && P.plan.hsys && Array.isArray(P.plan.hsys.days)) {
+      P.plan.hsys.days.forEach((d) => {
+        if (!d || !Array.isArray(d.tasks)) return;
+        const before = d.tasks.length;
+        d.tasks = d.tasks.filter((t) => !(t && t.type === 'lesson' && REMOVED.has(t.ref)));
+        if (d.tasks.length !== before) {
+          changed = true;
+          P.plan.hsys.gen = '';
+        }
+      });
+    }
+    if (P.lessonStatus && P.lessonStatus.hsys) {
+      REMOVED.forEach((id) => {
+        if (Object.prototype.hasOwnProperty.call(P.lessonStatus.hsys, id)) {
+          delete P.lessonStatus.hsys[id];
+          changed = true;
+        }
+      });
+    }
+    if (changed && typeof saveP === 'function') saveP();
+  })();
+
   // Khởi tạo ngay trên trang đã render sẵn trước khi script này nạp
   applySidebarCollapsed(isSidebarCollapsed());
   injectSidebarAiButton();
