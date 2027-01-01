@@ -3,27 +3,96 @@
   if (typeof STUDY_DATA === 'undefined' || !Array.isArray(STUDY_DATA.subjects)) return;
 
   const REMOVED_IDS = new Set(['b-insulin', 'b-acidbase']);
+  const REMOVED_FLASHCARD_IDS = new Set(['fc-b-pol-6', 'fc-b-pol-7']);
   const OLD_CH4_NAME = 'Nền tảng · Protein, lipid & acid–base';
   const NEW_CH4_NAME = 'Nền tảng · Protein & Lipid';
 
   const hsys = STUDY_DATA.subjects.find((s) => s && s.id === 'hsys');
   if (!hsys) return;
 
-  // 1. Remove skipped lessons (b-insulin, b-acidbase) & their flashcards
+  // 1. Remove skipped lessons (b-insulin, b-acidbase) & their flashcards, plus gelatinization/RS3 flashcards
   hsys.lessons = (hsys.lessons || []).filter((l) => l && !REMOVED_IDS.has(l.id));
-  hsys.flashcards = (hsys.flashcards || []).filter((f) => f && !REMOVED_IDS.has(f.lessonId));
+  hsys.flashcards = (hsys.flashcards || []).filter(
+    (f) => f && !REMOVED_IDS.has(f.lessonId) && !REMOVED_FLASHCARD_IDS.has(f.id)
+  );
 
   // 2. Rename Chapter 4 in chapterOrder
   if (Array.isArray(hsys.chapterOrder)) {
     hsys.chapterOrder = hsys.chapterOrder.map((c) => (c === OLD_CH4_NAME ? NEW_CH4_NAME : c));
   }
 
-  // 3. Remove gelatinization/retrogradation section from b-polysaccharide
+  // 3. Remove gelatinization/retrogradation/RS3 content from b-polysaccharide
   const poly = hsys.lessons.find((l) => l && l.id === 'b-polysaccharide');
-  if (poly && Array.isArray(poly.sections)) {
-    poly.sections = poly.sections.filter(
-      (sec) => !(sec && sec.title === 'Hồ hóa, thoái hóa và tinh bột kháng')
-    );
+  if (poly) {
+    poly.title = 'Polysaccharid và tinh bột: amylose và amylopectin';
+    poly.summary = 'Tinh bột gồm amylose (mạch thẳng) và amylopectin (phân nhánh); hai chất này khác nhau về cấu trúc, độ tan, độ nhớt, tính khử và màu với iod, cùng liên hệ với glycogen, cellulose và chỉ số DE.';
+    if (Array.isArray(poly.sections)) {
+      poly.sections = poly.sections
+        .filter((sec) => !(sec && sec.title === 'Hồ hóa, thoái hóa và tinh bột kháng'))
+        .map((sec) => {
+          if (!sec || typeof sec.html !== 'string') return sec;
+          if (sec.title === 'Hạt tinh bột, amylose và amylopectin') {
+            return Object.assign({}, sec, {
+              html: sec.html.replace(
+                ' Nhiệt độ hồ hóa thường vào khoảng 52–78 °C tùy nguồn (xấp xỉ, thay đổi theo giống và cách đo).',
+                ''
+              )
+            });
+          }
+          if (sec.title === 'So sánh amylose và amylopectin, glycogen và cellulose') {
+            return Object.assign({}, sec, {
+              html: sec.html.replace(', dễ thành tinh bột kháng', '')
+            });
+          }
+          if (sec.title === 'Liên hệ y sinh và chỉ số DE') {
+            return Object.assign({}, sec, {
+              html: sec.html
+                .replace(', đã hồ hóa hoàn toàn', '')
+                .replace(' hoặc để nguội (RS3)', '')
+            });
+          }
+          if (sec.title === '⭐ Cần nhớ khi đi thi') {
+            return Object.assign({}, sec, {
+              html: sec.html.replace(
+                /\s*<li>Hồ hóa \(cần cho enzyme\) đối lập với thoái hóa \(tạo RS3, cơm cứng\)\.<\/li>/,
+                ''
+              )
+            });
+          }
+          return sec;
+        });
+    }
+    if (Array.isArray(poly.deepQs)) {
+      poly.deepQs = poly.deepQs
+        .filter((d) => !(d && typeof d.q === 'string' && d.q.includes('bị đặc, đục, tách nước')))
+        .map((d) => {
+          if (d && typeof d.q === 'string' && d.q.includes('Vì sao thủy phân cần hồ hóa trước?')) {
+            return Object.assign({}, d, {
+              q: d.q.replace(' Vì sao thủy phân cần hồ hóa trước?', ''),
+              a: (d.a || '').replace(/\s*<p><b>Hồ hóa trước thủy phân:<\/b>[\s\S]*?<\/p>/, '')
+            });
+          }
+          return d;
+        });
+    }
+    if (Array.isArray(poly.quiz)) {
+      poly.quiz = poly.quiz
+        .filter((q) => !(q && typeof q.q === 'string' && (q.q.includes('hồ hóa') || q.q.includes('RS3'))))
+        .map((q) => {
+          if (q && typeof q.q === 'string' && q.q.includes('Cơm nếp dẻo, dính')) {
+            const opts = Array.isArray(q.options) ? q.options.slice() : [];
+            if (opts[3] === 'Gạo tẻ không bị hồ hóa khi nấu còn gạo nếp thì có') {
+              opts[3] = 'Gạo nếp hoàn toàn không có liên kết α1→4';
+            }
+            const why = (q.why || '').replace(
+              'D sai vì cả hai đều hồ hóa khi nấu.',
+              'D sai vì amylopectin trong gạo nếp vẫn chủ yếu nối bằng liên kết α1→4 (chỉ khoảng 4–5 % là nhánh α1→6).'
+            );
+            return Object.assign({}, q, { options: opts, why });
+          }
+          return q;
+        });
+    }
   }
 
   // 4. Clean removed IDs from exam question lessonIds
