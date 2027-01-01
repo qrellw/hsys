@@ -10904,6 +10904,102 @@ const STUDY_DATA = {
     }
   }
 
+  // 3b. Expand Krebs cycle details inside b-carb-metab from class notes
+  const cm = hsys.lessons.find((l) => l && l.id === 'b-carb-metab');
+  if (cm && Array.isArray(cm.sections)) {
+    const krebsHtml = `<h4>Chu trình citric (Krebs) — Chất nền ty thể</h4>
+<div class="callout"><b>Vị trí:</b> diễn ra trong <b>chất nền ty thể</b>.<br><b>Acetyl-CoA + OAA → Citrat → Isocitrat → α-Cetoglutarat → Succinyl-CoA → Succinat → Fumarat → Malat → OAA</b> (khép vòng cho acetyl-CoA mới).</div>
+<div class="table-wrap"><table>
+  <thead><tr><th>Bước phản ứng</th><th>Enzyme (DHG = dehydrogenase)</th><th>Sản phẩm &amp; điểm cần nhớ</th></tr></thead>
+  <tbody>
+    <tr><td><b>Acetyl-CoA + OAA → Citrat → Isocitrat</b></td><td>Citrat synthase → Aconitase</td><td>Mở vòng từ acetyl-CoA (2C) + OAA (4C) → citrat (6C) → isocitrat</td></tr>
+    <tr><td><b>Isocitrat → α-Cetoglutarat</b></td><td><b>Isocitrat DHG</b></td><td>Thải <b>1 NADH</b> và <b>1 CO₂</b> — <b>bước điều hòa chính</b></td></tr>
+    <tr><td><b>α-Cetoglutarat → Succinyl-CoA</b></td><td><b>α-KG DHG</b></td><td>Dùng <b>5 coenzyme giống PDH</b> (TPP, lipoat, CoA, FAD, NAD⁺); tạo <b>NADH</b> và <b>CO₂ thứ 2</b></td></tr>
+    <tr><td><b>Succinyl-CoA → Succinat</b></td><td>Succinyl-CoA synthetase</td><td>Tạo <b>1 GTP</b></td></tr>
+    <tr><td><b>Succinat → Fumarat</b></td><td><b>Succinat DHG</b></td><td>Tạo <b>1 FADH₂</b> (gắn màng trong ty thể / phức hợp II)</td></tr>
+    <tr><td><b>Fumarat → Malat</b></td><td>Fumarase</td><td>Hydrat hóa tạo malat</td></tr>
+    <tr><td><b>Malat → OAA</b></td><td><b>Malat DHG</b></td><td>Tạo <b>NADH thứ 3</b>, <b>khép vòng</b> tái tạo OAA cho acetyl-CoA mới</td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li>Mỗi <b>1 acetyl-CoA</b> cho <span class="kw">3 NADH, 1 FADH<sub>2</sub>, 1 GTP, 2 CO<sub>2</sub></span> (tương đương <b>10 ATP/vòng</b>).</li>
+  <li><b>Quy đổi năng lượng:</b> <b>1 NADH = 2,5 ATP</b> · <b>1 FADH<sub>2</sub> = 1,5 ATP</b> · <b>1 GTP = 1 ATP</b>.</li>
+  <li>Oxy hóa hoàn toàn <b>1 phân tử glucose</b> thu khoảng <b>30–32 ATP</b> (so với 2 ATP ở đường phân).</li>
+</ul>
+
+<div class="must"><b>⭐ Phải nhớ</b><ul>
+<li>Yếm khí: pyruvat → lactat (LDH) tái tạo NAD<sup>+</sup>; hiếu khí: pyruvat → acetyl-CoA (PDH, 5 coenzyme: TPP, lipoat, CoA, FAD, NAD<sup>+</sup>, không thuận nghịch).</li>
+<li>Chu trình Krebs diễn ra ở <b>chất nền ty thể</b>; bước điều hòa chính: <b>isocitrat DHG</b>; <b>α-KG DHG</b> dùng cùng 5 coenzyme với PDH.</li>
+<li>1 acetyl-CoA → <b>3 NADH + 1 FADH<sub>2</sub> + 1 GTP + 2 CO<sub>2</sub></b> (<b>1 NADH = 2,5 ATP</b>, <b>1 FADH<sub>2</sub> = 1,5 ATP</b>, <b>1 GTP = 1 ATP</b> → 10 ATP/vòng; 1 glucose ≈ <b>30–32 ATP</b>).</li>
+</ul></div>`;
+
+    cm.sections = cm.sections.map((sec) => {
+      if (sec && sec.title === 'Đường phân, pyruvat và chu trình citric' && typeof sec.html === 'string') {
+        return Object.assign({}, sec, {
+          html: sec.html.replace(/<h4>Chu trình citric \(Krebs\) — tóm tắt<\/h4>[\s\S]*$/, krebsHtml)
+        });
+      }
+      return sec;
+    });
+
+    if (Array.isArray(cm.deepQs) && !cm.deepQs.some((d) => d && typeof d.q === 'string' && d.q.includes('4 bước xúc tác bởi dehydrogenase'))) {
+      cm.deepQs.push({
+        q: 'Tóm tắt 4 bước xúc tác bởi dehydrogenase (DHG) trong chu trình Krebs và tính năng lượng ATP thu được từ 1 acetyl-CoA.',
+        a: `<p><b>4 bước dehydrogenase (DHG):</b></p>
+<ul>
+  <li><b>Isocitrat DHG</b> (isocitrat → α-cetoglutarat): tạo <b>NADH thứ 1</b> + <b>CO₂ thứ 1</b> (bước điều hòa chính).</li>
+  <li><b>α-KG DHG</b> (α-cetoglutarat → succinyl-CoA): dùng <b>5 coenzyme giống PDH</b>, tạo <b>NADH thứ 2</b> + <b>CO₂ thứ 2</b>.</li>
+  <li><b>Succinat DHG</b> (succinat → fumarat): tạo <b>1 FADH₂</b>.</li>
+  <li><b>Malat DHG</b> (malat → OAA): tạo <b>NADH thứ 3</b>, khép vòng tái tạo OAA cho acetyl-CoA mới.</li>
+</ul>
+<p>Ngoài ra bước <b>succinyl-CoA → succinat</b> tạo <b>1 GTP</b>.</p>
+<p><b>Tính năng lượng (1 acetyl-CoA):</b> 3 NADH × 2,5 + 1 FADH₂ × 1,5 + 1 GTP × 1 = 7,5 + 1,5 + 1 = <b>10 ATP/vòng</b>. Oxy hóa hoàn toàn 1 glucose thu khoảng <b>30–32 ATP</b>.</p>`
+      });
+    }
+
+    if (Array.isArray(cm.quiz) && !cm.quiz.some((q) => q && typeof q.q === 'string' && q.q.includes('chu trình Krebs'))) {
+      cm.quiz.push(
+        {
+          q: 'Trong chu trình Krebs (diễn ra ở chất nền ty thể), enzyme nào xúc tác bước điều hòa chính, thải NADH và CO₂ đầu tiên?',
+          options: ['Citrat synthase', 'Isocitrat dehydrogenase', 'Succinat dehydrogenase', 'Malat dehydrogenase'],
+          answer: 1,
+          why: 'Isocitrat DHG chuyển isocitrat thành α-cetoglutarat, giải phóng 1 NADH và 1 CO₂ đầu tiên — đây là bước điều hòa chính của chu trình Krebs.'
+        },
+        {
+          q: 'Trong chu trình Krebs, enzyme nào tạo FADH₂ và 1 phân tử acetyl-CoA đi qua 1 vòng thu được bao nhiêu ATP (quy đổi 1 NADH = 2,5 ATP; 1 FADH₂ = 1,5 ATP; 1 GTP = 1 ATP)?',
+          options: ['Malat dehydrogenase; 8 ATP', 'α-KG dehydrogenase; 12 ATP', 'Succinat dehydrogenase; 10 ATP', 'Isocitrat dehydrogenase; 15 ATP'],
+          answer: 2,
+          why: 'Succinat DHG chuyển succinat → fumarat và tạo 1 FADH₂. Một acetyl-CoA cho 3 NADH (7,5 ATP) + 1 FADH₂ (1,5 ATP) + 1 GTP (1 ATP) = 10 ATP/vòng.'
+        }
+      );
+    }
+
+    const KREBS_FLASHCARDS = [
+      {
+        id: 'fc-cm-11',
+        lessonId: 'b-carb-metab',
+        front: 'Chu trình Krebs diễn ra ở đâu? Kể thứ tự các chất trung gian từ Acetyl-CoA đến OAA.',
+        back: 'Diễn ra trong <b>chất nền ty thể</b>.<br><b>Acetyl-CoA + OAA → Citrat → Isocitrat → α-Cetoglutarat → Succinyl-CoA → Succinat → Fumarat → Malat → OAA</b>.'
+      },
+      {
+        id: 'fc-cm-12',
+        lessonId: 'b-carb-metab',
+        front: '4 enzyme dehydrogenase (DHG) và bước tạo GTP trong chu trình Krebs tạo gì?',
+        back: '• <b>Isocitrat DHG:</b> NADH #1 + CO₂ #1 (bước điều hòa chính).<br>• <b>α-KG DHG</b> (5 coenzyme giống PDH): NADH #2 + CO₂ #2.<br>• <b>Succinyl-CoA → Succinat:</b> 1 GTP.<br>• <b>Succinat DHG:</b> 1 FADH₂.<br>• <b>Malat DHG:</b> NADH #3 (khép vòng OAA).'
+      },
+      {
+        id: 'fc-cm-13',
+        lessonId: 'b-carb-metab',
+        front: '1 acetyl-CoA qua chu trình Krebs cho gì? Quy đổi ATP và tổng ATP của 1 glucose?',
+        back: '1 acetyl-CoA → <b>3 NADH + 1 FADH₂ + 1 GTP + 2 CO₂</b> (<b>10 ATP/vòng</b>).<br>Quy đổi: <b>1 NADH = 2,5 ATP</b> · <b>1 FADH₂ = 1,5 ATP</b> · <b>1 GTP = 1 ATP</b>.<br>1 glucose oxy hóa hoàn toàn ≈ <b>30–32 ATP</b>.'
+      }
+    ];
+    const existingFcIds = new Set((hsys.flashcards || []).map((f) => f && f.id));
+    KREBS_FLASHCARDS.forEach((fc) => {
+      if (!existingFcIds.has(fc.id)) hsys.flashcards.push(fc);
+    });
+  }
+
   // 4. Clean removed IDs from exam question lessonIds
   (hsys.exams || []).forEach((e) => {
     (e.questions || []).forEach((q) => {
