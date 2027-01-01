@@ -22,6 +22,9 @@ $etVizCss    = Join-Path $appDir 'et2100-viz.css'
 $etVizJs     = Join-Path $appDir 'et2100-viz.js'
 $etPracCss   = Join-Path $appDir 'et2100-practice.css'
 $etPracJs    = Join-Path $appDir 'et2100-practice.js'
+$hsysMcqCss  = Join-Path $appDir 'hsys-mcq.css'
+$hsysMcqData = Join-Path $appDir 'hsys-mcq-data.js'
+$hsysMcqJs   = Join-Path $appDir 'hsys-mcq.js'
 $outPath     = Join-Path $appDir 'index.html'
 
 if (-not (Test-Path -LiteralPath $srcPath)) {
@@ -76,6 +79,10 @@ if (Test-Path -LiteralPath $etPracCss) {
   $pracCssText = [System.IO.File]::ReadAllText($etPracCss, $utf8NoBom)
   $styleTag += "<style id=""et2100-practice-style"">`r`n$pracCssText`r`n</style>`r`n"
 }
+if (Test-Path -LiteralPath $hsysMcqCss) {
+  $mcqCssText = [System.IO.File]::ReadAllText($hsysMcqCss, $utf8NoBom)
+  $styleTag += "<style id=""hsys-mcq-style"">`r`n$mcqCssText`r`n</style>`r`n"
+}
 $html = $html.Insert($headIdx, $styleTag)
 
 $bodyIdx = $html.LastIndexOf('</body>', [System.StringComparison]::OrdinalIgnoreCase)
@@ -91,6 +98,14 @@ if (Test-Path -LiteralPath $etVizJs) {
 if (Test-Path -LiteralPath $etPracJs) {
   $pracJsText = [System.IO.File]::ReadAllText($etPracJs, $utf8NoBom)
   $scriptTag += "<script id=""et2100-practice-script"">`r`n$pracJsText`r`n</script>`r`n"
+}
+if (Test-Path -LiteralPath $hsysMcqData) {
+  $mcqDataText = [System.IO.File]::ReadAllText($hsysMcqData, $utf8NoBom)
+  $scriptTag += "<script id=""hsys-mcq-data"">`r`n$mcqDataText`r`n</script>`r`n"
+}
+if (Test-Path -LiteralPath $hsysMcqJs) {
+  $mcqJsText = [System.IO.File]::ReadAllText($hsysMcqJs, $utf8NoBom)
+  $scriptTag += "<script id=""hsys-mcq-script"">`r`n$mcqJsText`r`n</script>`r`n"
 }
 $html = $html.Insert($bodyIdx, $scriptTag)
 
