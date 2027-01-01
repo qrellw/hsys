@@ -1405,10 +1405,10 @@
     if (promptText) sendChatMessage(promptText);
   };
 
-  // Dọn tham chiếu bài đã bỏ (b-insulin) khỏi tiến độ/lịch ôn cũ đã lưu trong localStorage
+  // Dọn tham chiếu bài đã bỏ (b-insulin, b-acidbase) khỏi tiến độ/lịch ôn cũ đã lưu trong localStorage
   (function cleanupRemovedHsysLessons() {
     if (typeof P === 'undefined' || !P) return;
-    const REMOVED = new Set(['b-insulin']);
+    const REMOVED = new Set(['b-insulin', 'b-acidbase']);
     let changed = false;
     if (P.plan && P.plan.hsys && Array.isArray(P.plan.hsys.days)) {
       P.plan.hsys.days.forEach((d) => {

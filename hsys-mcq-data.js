@@ -45,13 +45,12 @@
     },
     {
       "idx": 4,
-      "name": "Nền tảng · Protein, lipid & acid–base",
+      "name": "Nền tảng · Protein & Lipid",
       "part": "base",
-      "short": "Protein, lipid & acid–base",
+      "short": "Protein & Lipid",
       "lessonIds": [
         "b-protein",
-        "b-lipid",
-        "b-acidbase"
+        "b-lipid"
       ]
     },
     {
@@ -1423,390 +1422,390 @@
       "chapterIdx": 4,
       "lessonId": "b-protein",
       "difficulty": "easy",
-      "q": "Khi một protein bị biến tính bởi nhiệt độ cao hoặc urea, cấu trúc bậc mấy KHÔNG bị phá hủy?",
+      "q": "Đơn vị cấu tạo chủ yếu của protein và loại liên kết nối chúng trong chuỗi polypeptide là:",
       "options": [
-        "Cấu trúc bậc 2 (xoắn α, phiến gấp β)",
-        "Cấu trúc bậc 3 (cuộn gập không gian)",
-        "Cấu trúc bậc 1 (trình tự acid amin nối bởi liên kết peptid)",
-        "Cấu trúc bậc 4 (sự lắp ghép giữa các tiểu đơn vị)"
+        "L-amino acid nối qua liên kết peptide",
+        "D-amino acid nối qua liên kết glycosid",
+        "Acid béo nối qua liên kết ester",
+        "Ribonucleotide nối qua liên kết phosphodiester"
       ],
-      "answer": 2,
-      "why": "Biến tính làm mất cấu trúc bậc 2, 3, 4 (phá liên kết hydro, tương tác kỵ nước, cầu muối, cầu disulfid nếu có chất khử), nhưng liên kết peptid cộng hóa trị của bậc 1 rất bền nên vẫn còn nguyên."
+      "answer": 0,
+      "why": "Protein là hợp chất cao phân tử gồm chủ yếu các L-amino acid liên kết với nhau qua liên kết peptide."
     },
     {
       "id": "hmq-04-02",
       "chapterIdx": 4,
       "lessonId": "b-protein",
       "difficulty": "easy",
-      "q": "Trên bản điện di protein huyết thanh bằng gel agarose ở pH 8,6, năm phân đoạn chạy từ gần cực dương (+) nhất về phía điểm đặt mẫu theo thứ tự nào?",
+      "q": "Trong 4 liên kết làm bền cấu trúc bậc 3 của protein, yếu tố nào được nhấn mạnh là quan trọng nhất?",
       "options": [
-        "γ → β → α₂ → α₁ → albumin",
-        "Albumin → γ → β → α₂ → α₁",
-        "α₁ → albumin → α₂ → γ → β",
-        "Albumin (55–65%) → α₁ → α₂ → β → γ (12–20%)"
+        "Liên kết peptide cộng hóa trị",
+        "Tương tác kỵ nước giữa các gốc bên",
+        "Tương tác ion giữa hai nhóm mang điện",
+        "Liên kết phối trí với ion đồng Cu²⁺"
       ],
-      "answer": 3,
-      "why": "Ở pH 8,6 hầu hết protein huyết thanh tích điện âm nên cùng chạy về cực dương; albumin âm nhất nên chạy xa nhất, theo sau là α₁ (α₁-antitrypsin), α₂ (haptoglobin, ceruloplasmin), β (transferrin, LDL, C3) và γ (immunoglobulin)."
+      "answer": 1,
+      "why": "Cấu trúc bậc 3 được làm bền bởi 4 liên kết: ion, hydro, cầu disulfide (–S–S–) và tương tác kỵ nước (quan trọng nhất)."
     },
     {
       "id": "hmq-04-03",
       "chapterIdx": 4,
       "lessonId": "b-protein",
       "difficulty": "easy",
-      "q": "Giá trị tham chiếu bình thường của protein toàn phần và albumin trong huyết thanh người trưởng thành (phần dịch sau khi máu đông, đã mất fibrinogen) lần lượt khoảng:",
+      "q": "Trong phản ứng Biuret định lượng protein, bước sóng hấp thụ cực đại và màu của phức dương tính lần lượt là:",
       "options": [
-        "Protein huyết thanh 60–80 g/L; albumin 35–50 g/L",
-        "Protein huyết thanh 35–50 g/L; albumin 60–80 g/L",
-        "Protein huyết thanh 100–120 g/L; albumin 10–15 g/L",
-        "Protein huyết thanh 15–25 g/L; albumin 5–10 g/L"
+        "405 nm và phức p-nitrophenolat màu xanh",
+        "340 nm và phức NADH màu vàng nhạt",
+        "540 nm và phức Cu²⁺–peptide màu tím",
+        "280 nm và phức đồng tự do không màu"
       ],
-      "answer": 0,
-      "why": "Huyết thanh không còn fibrinogen (khác huyết tương) có tổng protein ≈ 60–80 g/L, trong đó albumin chiếm 55–65% (≈ 35–50 g/L)."
+      "answer": 2,
+      "why": "Thuốc thử Biuret ban đầu (Cu²⁺ tự do, xanh lam) khi gặp liên kết peptide tạo phức Cu²⁺–peptide màu tím đo ở 540 nm."
     },
     {
       "id": "hmq-04-04",
       "chapterIdx": 4,
       "lessonId": "b-protein",
-      "difficulty": "medium",
-      "q": "Gia nhiệt khử trùng dung dịch chứa kháng thể IgG khiến hệ thống miễn dịch mất tín hiệu (đề 2024.2 câu 3). Nguyên nhân đúng nhất và cách thay thế khử trùng phù hợp là gì?",
+      "difficulty": "easy",
+      "q": "Khoảng tham chiếu bình thường của protein toàn phần huyết thanh người khỏe mạnh là:",
       "options": [
-        "Nhiệt độ làm đứt toàn bộ liên kết peptid của IgG; thay bằng chiếu UV cường độ cao trong 2 giờ",
-        "Nhiệt độ biến tính làm duỗi chuỗi, lệch các vòng CDR (paratope) và kết tụ kỵ nước không thuận nghịch; thay bằng lọc vô trùng màng 0,22 µm ít hấp phụ (PES/PVDF)",
-        "Nhiệt độ làm biến đổi IgG thành albumin; thay bằng rửa dung dịch bằng cồn 96° trước khi đo",
-        "Nhiệt độ không ảnh hưởng IgG mà chỉ phá vỡ màng tế bào hồng cầu; thay bằng đông – rã 5 lần liên tiếp"
+        "25 – 40 g/L (2,5 – 4,0 g/dL)",
+        "42 – 56 g/L (4,2 – 5,6 g/dL)",
+        "85 – 105 g/L (8,5 – 10,5 g/dL)",
+        "60 – 80 g/L (6,0 – 8,0 g/dL)"
       ],
-      "answer": 1,
-      "why": "Độ bền cuộn gập chỉ khoảng 20–60 kJ/mol; nhiệt phá cấu trúc 3D giữ các vòng CDR của paratope và gây kết tụ không thuận nghịch (KHÔNG đứt liên kết peptid). Thay gia nhiệt bằng lọc màng 0,22 µm, thao tác vô khuẩn và bảo quản lạnh."
+      "answer": 3,
+      "why": "Protein toàn phần huyết thanh bình thường là 60–80 g/L (tương đương 6,0–8,0 g/dL)."
     },
     {
       "id": "hmq-04-05",
       "chapterIdx": 4,
       "lessonId": "b-protein",
       "difficulty": "medium",
-      "q": "Dù có khối lượng phân tử nhỏ hơn IgG (66 kDa so với 150 kDa), albumin vẫn gánh tới ≈ 80% áp lực keo của huyết tương nhờ cơ chế nào?",
+      "q": "Với chuỗi polypeptide gồm N amino acid, số trình tự có thể và số đồng phân có hoạt tính sinh học lần lượt là:",
       "options": [
-        "Albumin có thể đi qua màng mao mạch dễ dàng hơn nhiều để kéo nước vào khoang kẽ",
-        "Áp lực keo chỉ phụ thuộc duy nhất vào tổng khối lượng lipid gắn trên protein",
-        "Áp lực keo tỉ lệ với số phân tử (mol); albumin vừa nhỏ vừa nhiều nhất nên số mol cao nhất, lại tích điện âm giữ Na⁺ trong lòng mạch (Gibbs–Donnan)",
-        "Albumin có hoạt tính enzyme xúc tác trực tiếp việc bơm nước từ mô vào tĩnh mạch"
+        "N! trình tự và 1 đồng phân hoạt động",
+        "N² trình tự và 2 đồng phân hoạt động",
+        "2ⁿ trình tự và 1 đồng phân hoạt động",
+        "N! trình tự và N đồng phân hoạt động"
       ],
-      "answer": 2,
-      "why": "Áp lực keo là tính chất tập hợp phụ thuộc số mol hạt hòa tan. Albumin chiếm ưu thế về nồng độ và kích thước gọn (66 kDa) nên đóng góp ≈ 80%; ngoài ra điện tích âm còn giữ Na⁺ trong lòng mạch qua hiệu ứng Gibbs–Donnan."
+      "answer": 0,
+      "why": "Có N! cách sắp xếp trình tự bậc 1 cho N amino acid nhưng chỉ có 1 đồng phân duy nhất mang hoạt tính sinh học."
     },
     {
       "id": "hmq-04-06",
       "chapterIdx": 4,
       "lessonId": "b-protein",
       "difficulty": "medium",
-      "q": "Khi điện di SDS-PAGE một mẫu kháng thể IgG tinh khiết (≈ 150 kDa), thêm chất khử (β-mercaptoethanol hoặc DTT) so với không thêm chất khử cho hình ảnh vạch thế nào?",
+      "q": "Hai giai đoạn nối tiếp trong phản ứng Folin–Ciocalteu (Lowry) định lượng protein diễn ra như thế nào?",
       "options": [
-        "Không khử: 2 vạch (50 và 25 kDa); có khử: 1 vạch (150 kDa) nhờ nối thêm cầu S–S",
-        "Cả hai trường hợp đều chỉ ra đúng 1 vạch ở 66 kDa do SDS cắt protein thành các đoạn bằng nhau",
-        "Không khử: 4 vạch bằng nhau (37,5 kDa); có khử: toàn bộ protein bị biến mất khỏi gel",
-        "Không khử: 1 vạch ≈ 150 kDa; có khử (phá cầu S–S): 2 vạch ≈ 50 kDa (chuỗi nặng) và ≈ 25 kDa (chuỗi nhẹ)"
+        "GĐ1 thủy phân peptide bằng acid; GĐ2 nhuộm bromcresol trong đệm kiềm",
+        "GĐ1 phản ứng Biuret 10 phút R–T; GĐ2 phức Cu⁺/acid amin thơm + thuốc thử Folin",
+        "GĐ1 tạo gel với SDS; GĐ2 đo trực tiếp quang phổ tại 260 nm",
+        "GĐ1 kết tủa bằng amonium sulfat; GĐ2 đo độ đục tại 590 nm"
       ],
-      "answer": 3,
-      "why": "SDS gắn ≈ 1,4 g/g protein giúp duỗi chuỗi và che điện tích riêng. Khi thêm chất khử (β-ME hoặc DTT), cầu disulfid (–S–S–) giữa các chuỗi bị cắt, tách IgG (2 nặng + 2 nhẹ) thành hai vạch đặc trưng ≈ 50 kDa và ≈ 25 kDa."
+      "answer": 1,
+      "why": "Phản ứng Lowry gồm GĐ1 Biuret (10 phút ở nhiệt độ phòng R–T) và GĐ2 phức Cu⁺/acid amin thơm phản ứng với thuốc thử Folin–Ciocalteu."
     },
     {
       "id": "hmq-04-07",
       "chapterIdx": 4,
       "lessonId": "b-protein",
       "difficulty": "medium",
-      "q": "Trong hệ thống gel không liên tục của SDS-PAGE, chức năng của gel cô (pH 6,8), gel tách (pH 8,8) và đường chuẩn khối lượng phân tử là gì?",
+      "q": "Đặc điểm nào mô tả ĐÚNG về tỷ lệ và phương pháp nhuộm định lượng Albumin huyết thanh?",
       "options": [
-        "Gel cô dồn mẫu thành vạch mỏng; gel tách rây phân tử theo kích thước; log(M) giảm tuyến tính theo hệ số Rf",
-        "Gel cô tách theo điện tích riêng; gel tách giữ nguyên hoạt tính enzyme; M tăng theo hàm mũ của Rf",
-        "Gel cô cố định protein vĩnh viễn; gel tách nhuộm màu Coomassie tự động; không cần thang chuẩn",
-        "Gel cô ở pH 8,8 làm biến tính nhiệt; gel tách ở pH 6,8 cắt cầu disulfid thay DTT"
+        "Chiếm 10%–15% protein huyết thanh, nhuộm bằng iod–KI trung tính",
+        "Chiếm 55%–60% protein huyết thanh, gắn chọn lọc thuốc thử Biuret tại pH 12",
+        "Chiếm 55%–60% protein huyết thanh, gắn chọn lọc bromcresol trong acid yếu",
+        "Chiếm 20%–25% protein huyết thanh, phát huỳnh quang tự nhiên ở 540 nm"
       ],
-      "answer": 0,
-      "why": "Gel không liên tục dùng gel cô (stacking, pH 6,8) để nén mẫu thành dải rất mỏng trước khi vào gel tách (resolving, pH 8,8), nơi mạng polyacrylamide rây theo kích thước; nội suy M nhờ quan hệ tuyến tính giữa log(M) và Rf."
+      "answer": 2,
+      "why": "Albumin chiếm tỷ lệ cao nhất (55%–60%, là tín hiệu nền chính) và liên kết chọn lọc với thuốc nhuộm bromcresol trong môi trường acid yếu."
     },
     {
       "id": "hmq-04-08",
       "chapterIdx": 4,
       "lessonId": "b-protein",
-      "difficulty": "hard",
-      "q": "Vì sao SDS-PAGE hữu ích trong nghiên cứu/kiểm tra độ tinh khiết nhưng KHÔNG thay thế điện di agarose (pH 8,6) ở xét nghiệm protein huyết thanh lâm sàng thường quy?",
+      "difficulty": "medium",
+      "q": "Phát biểu nào ĐÚNG nhất khi so sánh điện di SDS-PAGE với các xét nghiệm đo hoạt độ enzyme?",
       "options": [
-        "SDS-PAGE chỉ tách được lipid và đường đơn chứ không tách được các protein có khối lượng trên 50 kDa",
-        "SDS-PAGE làm biến tính mất hoạt tính, các protein cùng M chồng vạch, glycoprotein chạy lệch, albumin nhiều che vạch nhỏ và định lượng kém",
-        "Điện di agarose tách protein hoàn toàn theo khối lượng phân tử nhờ phủ đều SDS ở pH 8,6",
-        "SDS-PAGE đòi hỏi thể tích máu bệnh nhân gấp 100 lần so với điện di agarose"
+        "SDS-PAGE đo trực tiếp tốc độ xúc tác nên thay thế được phép đo động học",
+        "SDS-PAGE chỉ phát hiện được lipid trung tính và acid béo chuỗi dài",
+        "SDS-PAGE phân tách theo pI nên giữ nguyên hoàn toàn cấu trúc bậc 3",
+        "SDS-PAGE phân tách theo khối lượng phân tử, không phản ánh hoạt tính sinh học"
       ],
-      "answer": 1,
-      "why": "Phản đề quan trọng của SDS-PAGE (đề 2023.2 câu 4): tuy độ phân giải cao và cần rất ít mẫu, nó phá cấu trúc/hoạt tính, định lượng mật độ kém, protein cùng M chồng vạch và glycoprotein chạy lệch. Lâm sàng thường quy vẫn ưu tiên điện di agarose hoặc mao quản."
+      "answer": 3,
+      "why": "SDS-PAGE phân tách protein theo khối lượng phân tử, cho biết có/không và nhiều/ít nhưng không phản ánh hoạt tính."
     },
     {
       "id": "hmq-04-09",
       "chapterIdx": 4,
       "lessonId": "b-protein",
-      "difficulty": "hard",
-      "q": "Kết hợp hình ảnh điện di protein huyết thanh trên agarose pH 8,6 với chẩn đoán lâm sàng, cặp bất thường – ý nghĩa nào sau đây ĐÚNG?",
+      "difficulty": "medium",
+      "q": "Cặp tác nhân – cơ chế gây biến tính protein nào sau đây ghép ĐÚNG?",
       "options": [
-        "Tăng α₁ rõ rệt là dấu hiệu đặc hiệu của thiếu α₁-antitrypsin; giảm albumin gây cao huyết áp",
-        "Đỉnh tăng đa dòng rộng ở vùng γ gợi ý đa u tủy xương; transferrin thuộc vùng α₂ giảm khi thiếu sắt",
-        "Đỉnh đơn dòng hẹp ở vùng γ gợi ý đa u tủy; α₂ tăng trong hội chứng thận hư/viêm; albumin giảm trong xơ gan/thận hư gây phù",
-        "Xử lý 56 °C/30 phút phá hủy toàn bộ liên kết peptid của IgG giống hấp tiệt trùng 121 °C"
+        "Cồn (dung môi hữu cơ) – phá vỡ liên kết kỵ nước bậc 3 làm mất hoạt tính",
+        "Alkaloid (picric, tanic) – tăng cường cầu nối hydro trong lõi kỵ nước",
+        "Tia UV – phá trực tiếp liên kết peptide thành amino acid tự do",
+        "Nhiệt độ > 50 °C – chỉ cắt đứt liên kết cộng hóa trị giữa các nguyên tử C"
       ],
-      "answer": 2,
-      "why": "Đỉnh đơn dòng (M-spike) hẹp ở vùng γ gợi ý đa u tủy (khác tăng đa dòng trong viêm mạn). α₂ (α₂-macroglobulin, haptoglobin, ceruloplasmin) tăng trong thận hư/viêm; giảm albumin hạ áp lực keo gây phù, cổ trướng."
+      "answer": 0,
+      "why": "Dung môi hữu cơ (cồn) xâm nhập vào bên trong protein phá liên kết kỵ nước bậc 3; nhiệt > 50 °C phá liên kết hydro; alkaloid phá cầu muối."
     },
     {
       "id": "hmq-04-10",
       "chapterIdx": 4,
-      "lessonId": "b-lipid",
-      "difficulty": "easy",
-      "q": "Cấu tạo chung giúp hạt lipoprotein mang được lipid không phân cực lưu hành trong huyết tương là gì?",
+      "lessonId": "b-protein",
+      "difficulty": "medium",
+      "q": "Trong sắc ký trao đổi ion, muốn tách hai protein có pI = 8,6 và pI = 7,0 thì nên chọn khoảng pH đệm nào?",
       "options": [
-        "Lõi gồm phospholipid và apolipoprotein; vỏ kép gồm triglycerid và cholesterol ester",
-        "Lõi chỉ gồm nước và albumin; vỏ ngoài là acid béo tự do đông đặc",
-        "Toàn bộ hạt là tinh thể cholesterol tự do không có protein hay phospholipid",
-        "Vỏ đơn lớp lưỡng cực (phospholipid, cholesterol tự do, apolipoprotein) bao quanh lõi kỵ nước (TG, cholesterol ester)"
+        "Chọn pH < 6,0 để cả hai protein đều mang điện tích âm",
+        "Chọn 7,0 < pH < 8,6 để protein 8,6 mang (+) và protein 7,0 mang (−)",
+        "Chọn pH > 9,5 để cả hai protein đều mang điện tích dương",
+        "Chọn pH = 7,0 đúng để hai protein kết tủa hoàn toàn trên đầu cột"
       ],
-      "answer": 3,
-      "why": "Lipoprotein có lõi hoàn toàn kỵ nước (TG và cholesterol ester không có OH phân cực) và vỏ đơn lớp lưỡng cực làm chất nhũ hóa tan trong nước; apolipoprotein giữ khung, nhận diện thụ thể và làm cofactor enzyme."
+      "answer": 1,
+      "why": "Quy tắc chuẩn: pH < pI → mang điện dương (+); pH > pI → mang điện âm (−). Khi 7,0 < pH < 8,6 hai protein ngược dấu nên dễ tách."
     },
     {
       "id": "hmq-04-11",
       "chapterIdx": 4,
-      "lessonId": "b-lipid",
-      "difficulty": "easy",
-      "q": "Thứ tự tỉ trọng (g/mL) TĂNG DẦN và chức năng vận chuyển chính của các lớp lipoprotein nào sau đây ĐÚNG?",
+      "lessonId": "b-protein",
+      "difficulty": "hard",
+      "q": "Albumin có pI = 4,9. Trong đệm điện di pH = 6,8, trạng thái điện tích và lưu ý khi đọc băng Albumin mờ là gì?",
       "options": [
-        "Chylomicron (< 0,95, TG ngoại sinh) < VLDL (TG nội sinh) < IDL < LDL (CE tới mô) < HDL (1,063–1,21, cholesterol về gan)",
-        "HDL (1,063–1,21, TG ngoại sinh) < LDL (CE về gan) < IDL < VLDL (TG nội sinh) < chylomicron (< 0,95, giàu protein)",
-        "Chylomicron (< 0,95, TG ngoại sinh) < HDL (1,063–1,21, về gan) < VLDL (TG nội sinh) < LDL (CE tới mô) < IDL",
-        "VLDL (TG ngoại sinh) < chylomicron (TG nội sinh) < IDL < LDL (vận chuyển ngược về gan) < HDL (chở cholesterol tới mô)"
+        "Mang điện dương (+) dạng cation; băng mờ do mẫu cô đặc mất nước",
+        "Không mang điện tích (zwitterion); băng mờ do tăng globulin miễn dịch",
+        "Mang điện âm (−) dạng anion; băng mờ cảnh báo giảm Albumin huyết thanh",
+        "Mang điện âm (−) dạng anion; băng mờ do thừa muối amonium sulfat"
       ],
-      "answer": 0,
-      "why": "Hạt càng giàu TG càng to và nhẹ (tỉ trọng thấp); càng giàu protein càng đặc. Chylomicron chở TG thức ăn từ ruột; VLDL chở TG nội sinh từ gan; LDL giàu CE đưa cholesterol tới mô; HDL giàu protein (~50%) đưa cholesterol thừa về gan."
+      "answer": 2,
+      "why": "Vì pH (6,8) > pI (4,9) nên Albumin tồn tại ở dạng anion tích điện âm (−). Bình thường Albumin chiếm 55%–60%, nên băng mờ gợi ý giảm Albumin."
     },
     {
       "id": "hmq-04-12",
       "chapterIdx": 4,
-      "lessonId": "b-lipid",
-      "difficulty": "easy",
-      "q": "Chức năng đặc trưng của các apolipoprotein C-II, B-100, E và A-I lần lượt là gì?",
+      "lessonId": "b-protein",
+      "difficulty": "hard",
+      "q": "Một kỹ thuật viên cần phân biệt tình huống biến tính với phân giải protein khi xử lý mẫu enzyme. Dấu hiệu nào khẳng định là PHÂN GIẢI chứ không phải biến tính?",
       "options": [
-        "C-II: khung HDL; B-100: hoạt hóa LCAT; E: hoạt hóa LPL; A-I: gắn thụ thể LDL",
-        "C-II: hoạt hóa LPL; B-100: gắn thụ thể LDL; E: thu hồi phần dư về gan; A-I: khung HDL và hoạt hóa LCAT",
-        "C-II: vận chuyển bilirubin; B-100: thủy phân trực tiếp TG; E: tạo thể bọt; A-I: ester hóa acid béo tự do",
-        "B-100: khung chylomicron ruột; C-II: gắn thụ thể LDL; E: ức chế LPL; A-I: khung VLDL"
+        "Mất liên kết hydro bậc 2 khi tăng nhiệt độ mẫu lên 55 °C",
+        "Phá hủy cầu disulfide (–S–S–) khi bổ sung tác nhân khử cystein",
+        "Phá vỡ tương tác kỵ nước tạo mạng lưới gel protein có trật tự 3 chiều",
+        "Liên kết peptide trong mạch chính bị đứt gãy tạo các đoạn ngắn hơn"
       ],
-      "answer": 1,
-      "why": "Apo là 'địa chỉ' và 'công tắc enzyme': C-II bật LPL (thiếu → tăng chylomicron máu); B-100 là phối tử thụ thể LDL; E giúp gan thu hồi chylomicron dư và IDL; A-I là khung HDL và hoạt hóa LCAT."
+      "answer": 3,
+      "why": "Biến tính chỉ làm thay đổi cấu trúc không gian do phá liên kết yếu hoặc cầu –S–S–; khi liên kết peptide đứt gãy thì đó là phân giải protein."
     },
     {
       "id": "hmq-04-13",
       "chapterIdx": 4,
-      "lessonId": "b-lipid",
-      "difficulty": "medium",
-      "q": "Trình tự đúng của chuỗi 4 enzyme trong kit định lượng triglycerid huyết thanh bằng phản ứng Trinder (≈ 500–505 nm) là gì?",
+      "lessonId": "b-protein",
+      "difficulty": "hard",
+      "q": "Khi thực hiện kết tủa thuận nghịch protein bằng amonium sulfat (AS) ở 0–30 °C, thao tác thực tế nào đúng và giải thích đúng lý do?",
       "options": [
-        "Cholesterol esterase → cholesterol oxidase → hexokinase (HK, ATP) → glucose-6-phosphate dehydrogenase (G6PD)",
-        "Lipase tụy (cần colipase) → aldolase B → lactate dehydrogenase (LDH) → peroxidase (POD)",
-        "Lipase vi sinh → glycerol kinase (GK, ATP/Mg²⁺) → glycerol-3-phosphate oxidase (GPO) → peroxidase (POD)",
-        "Glycerol-3-phosphate oxidase (GPO) → glycerol kinase (GK) → lipase vi sinh → carbonic anhydrase"
+        "Dùng dung dịch AS bão hòa thay muối hạt để tránh nồng độ cao cục bộ",
+        "Dùng muối hạt AS trực tiếp ở 60 °C để phá nhanh liên kết peptide",
+        "Dùng ion kim loại nặng Hg²⁺ thay AS để tăng độ bền cầu disulfide",
+        "Dùng acid tanic ở pH = 1 để thu hồi lại enzyme còn nguyên hoạt tính"
       ],
-      "answer": 2,
-      "why": "Kit không đo TG trực tiếp: lipase vi sinh cắt TG ra glycerol; GK + ATP/Mg²⁺ tạo glycerol-3-P; GPO oxy hóa tạo DHAP + H₂O₂; POD ghép H₂O₂ với 4-aminoantipyrin và 4-chlorophenol tạo quinoneimine đỏ đo ở 500–505 nm."
+      "answer": 0,
+      "why": "AS kết tủa thuận nghịch protein ổn định ở 0–30 °C; thực tế dùng dung dịch bão hòa thay vì muối hạt để phân tán đều, tránh kết tủa/biến tính cục bộ."
     },
     {
       "id": "hmq-04-14",
       "chapterIdx": 4,
       "lessonId": "b-lipid",
-      "difficulty": "medium",
-      "q": "Thiếu hụt lipoprotein lipase (LPL) hoặc apo C-II gây ra hiện tượng điển hình nào trong huyết thanh khi để lạnh qua đêm?",
+      "difficulty": "easy",
+      "q": "Tính chất vật lý và nhóm phân loại nào mô tả đúng lipid trong tế bào sống?",
       "options": [
-        "Huyết thanh trong suốt nhưng màu xanh đậm giống phản ứng tinh bột – iod",
-        "LDL-C tăng đơn độc còn TG hoàn toàn bình thường",
-        "HDL tăng vọt do LCAT bị kích thích quá mức ở nội mô mao mạch",
-        "Chylomicron ứ đọng làm huyết thanh đục sữa, nổi lớp kem phía trên và tăng nguy cơ viêm tụy cấp"
+        "Tan tốt trong nước, gồm tinh bột, glycogen và cellulose",
+        "Không tan trong nước nhưng tan trong dung môi hữu cơ; gồm đơn giản, phức tạp và dẫn xuất",
+        "Tan hoàn toàn trong đệm pH 7, chỉ gồm triglyceride và peptide",
+        "Không tan trong cả dung môi hữu cơ lẫn nước; là polymer amino acid"
       ],
-      "answer": 3,
-      "why": "LPL (neo trên nội mô mao mạch, cần apo C-II) cắt TG từ chylomicron và VLDL. Thiếu LPL hoặc apo C-II khiến chylomicron ứ đọng rất mạnh, tạo lớp váng kem trên huyết thanh đục sữa khi để lạnh và có nguy cơ viêm tụy cấp."
+      "answer": 1,
+      "why": "Lipid là hợp chất hữu cơ không hòa tan trong nước nhưng tan trong dung môi hữu cơ, chia thành lipid đơn giản, phức tạp và dẫn xuất lipid."
     },
     {
       "id": "hmq-04-15",
       "chapterIdx": 4,
       "lessonId": "b-lipid",
-      "difficulty": "medium",
-      "q": "Vì sao trong sinh học bệnh xơ vữa động mạch, LDL thường gọi là cholesterol 'xấu' và HDL gọi là 'tốt', dù cách gọi này chỉ mang tính đơn giản hóa?",
+      "difficulty": "easy",
+      "q": "Đặc điểm cấu tạo chung của các acid béo trong tự nhiên theo bài học là:",
       "options": [
-        "LDL dư bị oxy hóa, đại thực bào nuốt thành tế bào bọt tạo xơ vữa (nhưng LDL vẫn cần cho màng tế bào và hormon steroid); HDL rút cholesterol thừa về gan",
-        "LDL hoàn toàn không có chức năng sinh lý nào trong cơ thể người trưởng thành",
-        "HDL tạo ra các mảng vôi hóa dày lên để bịt kín những vết nứt nhỏ trên thành mạch",
-        "LDL chỉ vận chuyển vitamin tan trong nước, còn HDL chỉ vận chuyển triglycerid từ ruột"
+        "Alcol béo mạch ngắn chứa nhiều nhóm –NH₂ phân cực",
+        "Acid dicarboxylic mạch C2–C8, luôn có số carbon lẻ",
+        "Acid monocarboxylic mạch C4–C38, thường có số carbon chẵn",
+        "Ester của phospholipid gắn trực tiếp với nhân cholesterol"
       ],
-      "answer": 0,
-      "why": "LDL dư thừa trong thành mạch bị oxy hóa và bị đại thực bào thực bào tạo tế bào bọt (mảng xơ vữa), trong khi HDL cùng LCAT đưa cholesterol ngược về gan thải qua mật. Tuy nhiên gọi 'xấu' chỉ là giản lược vì LDL vẫn cung cấp cholesterol thiết yếu cho màng và hormon steroid."
+      "answer": 2,
+      "why": "Acid béo chứa các acid monocarboxylic có độ dài mạch C₄–C₃₈ và thường mang số nguyên tử carbon chẵn."
     },
     {
       "id": "hmq-04-16",
       "chapterIdx": 4,
       "lessonId": "b-lipid",
-      "difficulty": "medium",
-      "q": "Trong đo triglycerid bằng chuỗi lipase–GK–GPO–POD, glycerol tự do có sẵn trong mẫu (stress, truyền glycerol, heparin giải phóng LPL) gây sai số gì và khắc phục bằng cách nào?",
+      "difficulty": "easy",
+      "q": "Bốn loại lipoprotein chính trong huyết tương theo thứ tự tỷ trọng tăng dần (từ thấp nhất đến cao nhất) là:",
       "options": [
-        "Gây thấp giả giống chất khử vitamin C; khắc phục bằng tăng gấp đôi nồng độ muối mật",
-        "Gây cao giả vì đi thẳng vào bước GK không cần lipase; khắc phục bằng blank glycerol hoặc thuốc thử 2 bước",
-        "Không gây sai số vì glycerol tự do không phải cơ chất của glycerol kinase",
-        "Gây cao giả chỉ ở bước sóng 340 nm; khắc phục bằng chuyển sang 405 nm"
+        "HDL → LDL → VLDL → Chylomicron",
+        "LDL → VLDL → Chylomicron → HDL",
+        "VLDL → Chylomicron → HDL → LDL",
+        "Chylomicron → VLDL → LDL → HDL"
       ],
-      "answer": 1,
-      "why": "Vì chuỗi đo bắt đầu phát hiện từ glycerol trở đi, glycerol tự do nội/ngoại sinh làm TG cao giả (khác chất khử như vitamin C, bilirubin tiêu thụ H₂O₂ gây thấp giả). Khắc phục bằng chạy blank glycerol (không có lipase) hoặc thuốc thử 2 bước."
+      "answer": 3,
+      "why": "4 loại lipoprotein chính là Chylomicron, VLDL (tỷ trọng rất thấp), LDL (tỷ trọng thấp) và HDL (tỷ trọng cao)."
     },
     {
       "id": "hmq-04-17",
       "chapterIdx": 4,
       "lessonId": "b-lipid",
-      "difficulty": "hard",
-      "q": "Vì sao KHÔNG được dùng lipase tụy tinh sạch (loại dùng trong thực phẩm) thay cho lipase vi sinh trong kit định lượng triglycerid huyết thanh (đề 2024.2 câu 1a)?",
+      "difficulty": "easy",
+      "q": "Cơ quan đóng vai trò trung tâm và hai thụ thể quan trọng nhất trong chu trình chuyển hóa lipoprotein là:",
       "options": [
-        "Lipase tụy chỉ cắt liên kết ester của cholesterol ester mà hoàn toàn không cắt triglycerid",
-        "Lipase tụy tạo ra quá nhiều glycerol tự do ngay trong giọt nhũ tương gây kết quả cao giả",
-        "Lipase tụy đặc hiệu vị trí sn-1 và sn-3 (ra 2-MAG, không ra glycerol cho GK), cần bề mặt dầu–nước/colipase/muối mật/Ca²⁺ và chế phẩm thực phẩm lẫn tạp",
-        "Lipase tụy hoạt động quá mạnh ở 37 °C làm biến tính ngay lập tức peroxidase ở bước Trinder"
+        "Gan; thụ thể LDL và thụ thể ApoE",
+        "Lách; thụ thể HDL và thụ thể chylomicron",
+        "Thận; thụ thể albumin và thụ thể transferrin",
+        "Tụy; thụ thể lipase và thụ thể cholesterol"
       ],
-      "answer": 2,
-      "why": "Lipase tụy cắt sn-1,3 tạo 2-monoacylglycerol nên GK thiếu cơ chất glycerol (gây TG thấp giả); thêm nữa TG nằm trong lõi lipoprotein bị vỏ che chứ không phải giọt dầu–nước có colipase/muối mật. Kit phải dùng lipase vi sinh không đặc hiệu vị trí (Pseudomonas, Chromobacterium) kèm chất hoạt động bề mặt."
+      "answer": 0,
+      "why": "Gan là trung tâm chuyển hóa lipoprotein; hai thụ thể quan trọng nhất là thụ thể LDL và thụ thể ApoE."
     },
     {
       "id": "hmq-04-18",
       "chapterIdx": 4,
       "lessonId": "b-lipid",
-      "difficulty": "hard",
-      "q": "Nếu chọn sai enzyme làm triglycerid bị đo THẤP GIẢ, hai hậu quả lâm sàng và tính toán nghiêm trọng nào xảy ra (đề 2024.2 câu 1b–c)?",
+      "difficulty": "medium",
+      "q": "Cặp so sánh nào phân biệt ĐÚNG giữa Lipoprotein và Phospholipid trong cơ thể?",
       "options": [
-        "Bỏ sót nguy cơ hạ đường huyết nặng và làm LDL-C tính theo Friedewald bị thấp giả",
-        "Chẩn đoán nhầm tăng TG nặng khi bệnh nhân bình thường và làm HDL-C bị cao giả",
-        "Chỉ ảnh hưởng đến mẫu sau ăn; công thức Friedewald không sử dụng giá trị TG",
-        "Bỏ sót tăng TG nặng (≥ 11,3 mmol/L có nguy cơ viêm tụy cấp) và làm LDL-C Friedewald (TC − HDL-C − TG/2,2) bị CAO GIẢ"
+        "Lipoprotein tạo màng kép tế bào; phospholipid chỉ tồn tại tự do trong mật",
+        "Lipoprotein vận chuyển lipid huyết tương; phospholipid tạo màng tế bào chọn lọc",
+        "Lipoprotein có lõi chứa nước; phospholipid luôn có lõi chứa dầu triglycerid",
+        "Lipoprotein không chứa protein; phospholipid luôn gắn với apolipoprotein"
       ],
-      "answer": 3,
-      "why": "TG thấp giả che mất nguy cơ viêm tụy cấp (TG ≥ 11,3 mmol/L ≈ 1000 mg/dL). Đồng thời theo công thức Friedewald (mmol/L, dùng khi mẫu đói và TG < 4,5), trừ đi một số TG/2,2 quá nhỏ khiến LDL-C bị tính cao giả."
+      "answer": 1,
+      "why": "Lipoprotein nằm trong huyết tương làm nhiệm vụ vận chuyển lipid; phospholipid tạo màng tế bào như một hàng rào chọn lọc."
     },
     {
       "id": "hmq-04-19",
       "chapterIdx": 4,
-      "lessonId": "b-acidbase",
-      "difficulty": "easy",
-      "q": "Khoảng giá trị bình thường của pH máu động mạch, pCO₂, HCO₃⁻ và vùng đệm hóa học hiệu quả nhất của một cặp acid/base yếu là gì?",
+      "lessonId": "b-lipid",
+      "difficulty": "medium",
+      "q": "Vì sao nói tính lưỡng thân là tính chất nền tảng quan trọng nhất của lipid trong y sinh?",
       "options": [
-        "pH 7,35–7,45; pCO₂ 35–45 mmHg; HCO₃⁻ 22–26 mmol/L; đệm tốt nhất ở pH = pKa ± 1",
-        "pH 7,10–7,30; pCO₂ 20–30 mmHg; HCO₃⁻ 12–16 mmol/L; đệm tốt nhất ở pH = pKa ± 3",
-        "pH 7,45–7,60; pCO₂ 45–55 mmHg; HCO₃⁻ 28–32 mmol/L; đệm tốt nhất ở pH = 7,0 bất kể pKa",
-        "pH 6,80–7,40; pCO₂ 10–20 mmHg; HCO₃⁻ 35–40 mmol/L; đệm tốt nhất khi acid gấp 20 lần base"
+        "Giúp lipid tan vô hạn trong nước mà không cần hình thành cấu trúc tập hợp",
+        "Giúp lipid phát màu tím ở 540 nm khi trộn với thuốc thử Biuret",
+        "Cho phép lipid tự tổ chức thành lớp kép màng tế bào và các túi mang thuốc",
+        "Ngăn cản hoàn toàn mọi tương tác giữa hệ mang lipid với màng tế bào"
       ],
-      "answer": 0,
-      "why": "Hệ đệm hiệu quả nhất trong khoảng pH = pKa ± 1 (nồng độ càng cao dung lượng đệm càng lớn). Thông số khí máu động mạch bình thường: pH 7,35–7,45; pCO₂ 35–45 mmHg; HCO₃⁻ 22–26 mmol/L."
+      "answer": 2,
+      "why": "Nhờ vừa có đầu phân cực ưa nước vừa có đuôi không phân cực kỵ nước, lipid tự tổ chức thành lớp kép màng tế bào và hệ mang (liposome, LNP)."
     },
     {
       "id": "hmq-04-20",
       "chapterIdx": 4,
-      "lessonId": "b-acidbase",
-      "difficulty": "easy",
-      "q": "Công thức khoảng trống anion (AG) huyết thanh và nhóm nguyên nhân gây toan chuyển hóa TĂNG AG là gì?",
+      "lessonId": "b-lipid",
+      "difficulty": "medium",
+      "q": "Mô tả nào phân biệt ĐÚNG cấu trúc hạt Lipoprotein so với túi Liposome?",
       "options": [
-        "AG = (Cl⁻ + HCO₃⁻) − Na⁺ (8–12 mmol/L); do tiêu chảy mất dịch ruột",
-        "AG = Na⁺ − (Cl⁻ + HCO₃⁻) (≈ 8–12 mmol/L); do toan lactic, suy thận, ngộ độc acid hữu cơ",
-        "AG = K⁺ − (Cl⁻ + Na⁺) (≈ 20 mmol/L); do nôn mất HCl dạ dày",
-        "AG = Na⁺ + K⁺ − HCO₃⁻ (≈ 40 mmol/L); do tăng thông khí lo âu"
+        "Lipoprotein có lớp màng kép chứa nước; liposome có vỏ đơn chứa lõi dầu",
+        "Liposome không có phospholipid; lipoprotein được tạo từ dẫn xuất vitamin E",
+        "Cả lipoprotein và liposome đều gồm 1 lớp vỏ đơn bọc lõi tinh thể cholesterol",
+        "Lipoprotein có 1 lớp vỏ đơn ưa nước quanh lõi triglycerid; liposome có màng kép quanh khoang nước"
       ],
-      "answer": 1,
-      "why": "AG = Na⁺ − (Cl⁻ + HCO₃⁻) ≈ 8–12 mmol/L phản ánh các anion không đo được. Toan lactic, suy thận, ngộ độc (hay các acid hữu cơ khác) thay thế HCO₃⁻ bằng anion không đo nên làm tăng AG; tiêu chảy mất HCO₃⁻ kèm Cl⁻ bù nên AG bình thường."
+      "answer": 3,
+      "why": "Lipoprotein là hạt hình cầu 1 lớp vỏ đơn ưa nước bọc lõi dầu (triglycerid), gắn apolipoprotein; liposome là túi màng kép phospholipid chứa nước."
     },
     {
       "id": "hmq-04-21",
       "chapterIdx": 4,
-      "lessonId": "b-acidbase",
+      "lessonId": "b-lipid",
       "difficulty": "medium",
-      "q": "Nhận định nào sau đây ĐÚNG về vai trò của hệ đệm hemoglobin (trong hồng cầu) và hệ đệm phosphate trong máu?",
+      "q": "Tổ hợp nào gồm ĐÚNG 4 thành phần tạo nên hạt nano lipid LNP dùng làm hệ mang vaccine mRNA?",
       "options": [
-        "Phosphate là hệ đệm chính của huyết tương vì có pKa = 6,8 và nồng độ cực cao (24 mmol/L)",
-        "OxyHb nhận H⁺ mạnh hơn nhiều so với deoxyHb nên thải H⁺ ra ở phổi nhờ carbonic anhydrase",
-        "Hb đệm (~30–35%) qua gốc His (deoxyHb nhận H⁺ tốt hơn, hiệu ứng Haldane, kèm chuyển dịch Cl⁻); phosphate ít quan trọng ở huyết tương vì nồng độ chỉ ≈ 1 mmol/L",
-        "Hemoglobin không liên quan đến cân bằng acid–base mà chỉ gắn trực tiếp ion Cl⁻ để thở ra"
+        "Lipid ion hóa, phospholipid, cholesterol và lipid gắn PEG",
+        "Triglycerid, sáp ong, albumin huyết thanh và vitamin E phosphoryl hóa",
+        "Chylomicron, apolipoprotein, acid tanic và muối amonium sulfat",
+        "Phospholipid, SDS, bromcresol và đệm acetat pH 4,6"
       ],
-      "answer": 2,
-      "why": "Dù pKa = 6,8 gần pH 7,4 hơn bicarbonate, phosphate có nồng độ huyết tương rất thấp (≈ 1 mmol/L) nên chủ yếu quan trọng ở nội bào và nước tiểu. Trong hồng cầu, deoxyHb nhận H⁺ tốt hơn oxyHb nhờ gốc His, tạo ra HCO₃⁻ đổi với Cl⁻."
+      "answer": 0,
+      "why": "LNP (Lipid nanoparticle) được tạo từ đúng 4 thành phần: lipid ion hóa, phospholipid, cholesterol và lipid gắn PEG."
     },
     {
       "id": "hmq-04-22",
       "chapterIdx": 4,
-      "lessonId": "b-acidbase",
+      "lessonId": "b-lipid",
       "difficulty": "medium",
-      "q": "Vì sao hệ đệm bicarbonate có pKa = 6,1 (xa pH máu 7,4) nhưng vẫn là hệ đệm quan trọng nhất của dịch ngoại bào (đề 2024.2)?",
+      "q": "Thành phần đặc trưng giúp phân biệt Tocosome với Liposome truyền thống là:",
       "options": [
-        "Vì pKa của CO₂ tự động nâng lên bằng 7,4 mỗi khi đi qua tĩnh mạch cửa",
-        "Vì bicarbonate là hệ kín hoàn toàn, giữ chặt toàn bộ CO₂ ở lại trong huyết tương",
-        "Vì nồng độ HCO₃⁻ rất thấp (< 1 mmol/L) nên phản ứng nhạy gấp 20 lần với H⁺",
-        "Vì là hệ mở nồng độ cao (24 mmol/L): phổi thải CO₂ (chỉnh pCO₂ trong vài phút) và thận tái hấp thu/tạo mới HCO₃⁻ (vài ngày)"
+        "Chỉ chứa triglycerid mạch dài không có lớp vỏ phân cực",
+        "Có dẫn xuất phosphoryl hóa của vitamin E tham gia tạo màng",
+        "Được phủ hoàn toàn bằng apolipoprotein tách từ hạt HDL",
+        "Chỉ sử dụng protein bị biến tính tạo thành mạng gel 3 chiều"
       ],
-      "answer": 3,
-      "why": "Trong hệ mở, H⁺ + HCO₃⁻ → H₂CO₃ → CO₂ + H₂O và CO₂ được phổi thở ra liên tục nên không tích tụ, giữ tỉ lệ HCO₃⁻/CO₂ ≈ 20:1. Phổi và thận chỉnh độc lập hai thành phần của hệ đệm."
+      "answer": 1,
+      "why": "Tocosome được tạo từ phospholipid kết hợp lipid khác và dẫn xuất phosphoryl hóa của vitamin E tạo màng."
     },
     {
       "id": "hmq-04-23",
       "chapterIdx": 4,
-      "lessonId": "b-acidbase",
+      "lessonId": "b-lipid",
       "difficulty": "medium",
-      "q": "Trong bốn rối loạn toan–kiềm nguyên phát, cặp rối loạn – thay đổi nguyên phát – đáp ứng bù trừ nào sau đây ghép ĐÚNG?",
+      "q": "Trình tự ĐÚNG của 4 bước hệ mang lipid tương tác với tế bào đích là:",
       "options": [
-        "Toan chuyển hóa (↓ HCO₃⁻) → thở nhanh sâu Kussmaul (↓ pCO₂); kiềm chuyển hóa (↑ HCO₃⁻) → thở chậm (↑ pCO₂)",
-        "Toan hô hấp (↑ pCO₂) → thận tăng thải HCO₃⁻; kiềm hô hấp (↓ pCO₂) → thận giữ HCO₃⁻",
-        "Toan chuyển hóa (↑ pCO₂) → thở chậm; toan hô hấp (↓ HCO₃⁻) → thở nhanh sâu",
-        "Kiềm chuyển hóa (↓ pCO₂) → thận thải H⁺ mạnh; kiềm hô hấp (↑ HCO₃⁻) → thận tạo thêm HCO₃⁻"
+        "Bám hoặc nhập bào → Tiếp cận → Xử lý nội bào → Giải phóng",
+        "Tiếp cận → Xử lý nội bào → Bám hoặc nhập bào → Giải phóng",
+        "Tiếp cận → Bám hoặc nhập bào → Xử lý nội bào → Giải phóng",
+        "Xử lý nội bào → Tiếp cận → Giải phóng → Bám hoặc nhập bào"
       ],
-      "answer": 0,
-      "why": "Rối loạn chuyển hóa lệch HCO₃⁻ và phổi bù trừ cùng chiều (toan → tăng thông khí giảm pCO₂; kiềm → giảm thông khí tăng pCO₂). Rối loạn hô hấp lệch pCO₂ và thận bù chậm hơn (3–5 ngày) bằng giữ hoặc thải HCO₃⁻."
+      "answer": 2,
+      "why": "Chu trình tương tác gồm đúng 4 bước nối tiếp: 1. Tiếp cận → 2. Bám hoặc nhập bào → 3. Xử lý nội bào → 4. Giải phóng."
     },
     {
       "id": "hmq-04-24",
       "chapterIdx": 4,
-      "lessonId": "b-acidbase",
-      "difficulty": "medium",
-      "q": "So sánh hai lỗi tiền phân tích phổ biến khi lấy mẫu khí máu động mạch: (1) lọt bọt khí vào bơm tiêm và (2) để mẫu lâu ở nhiệt độ phòng. Các thông số sai lệch theo chiều nào?",
+      "lessonId": "b-lipid",
+      "difficulty": "hard",
+      "q": "Một hệ mang thuốc đưa được hoạt chất vào trong tế bào qua nhập bào nhưng gần như không cho hiệu quả sinh học. Nguyên nhân nào phù hợp nhất?",
       "options": [
-        "(1) pCO₂ tăng giả, pH giảm giả; (2) pH tăng giả, lactat giảm giả",
-        "(1) pCO₂ giảm giả, pH tăng giả, pO₂ tiến về ~150 mmHg; (2) tế bào máu đường phân làm lactat tăng, pH giảm, pCO₂ tăng, pO₂ giảm",
-        "Cả hai lỗi đều làm pCO₂ tăng giả và pH giữ nguyên ở 7,40 nhờ hệ đệm phosphate",
-        "(1) pO₂ giảm về 0; (2) thừa heparin lỏng làm pCO₂ và HCO₃⁻ tăng giả rõ rệt"
+        "Acid béo mạch chẵn đã khử toàn bộ cầu disulfide của màng tế bào",
+        "Liposome lập tức chuyển hóa thành lipoprotein VLDL và bị gan giữ lại",
+        "Thuốc tự động liên kết với bromcresol nên mất khả năng hòa tan",
+        "Hoạt chất không thoát được khỏi endosome nên bị chuyển đến lysosome phân hủy"
       ],
-      "answer": 1,
-      "why": "Khí phòng có pCO₂ ≈ 0 nên bọt khí kéo CO₂ ra khỏi máu (pCO₂↓, pH↑) và kéo pO₂ về ~150 mmHg. Mẫu để lâu (quá 15–30 phút) tiếp tục đường phân tạo lactate (cùng cơ chế giảm glucose giả đề 2024.2) nên pH↓, pCO₂↑, pO₂↓. Thừa heparin lỏng gây pha loãng giảm giả."
+      "answer": 3,
+      "why": "Trong xử lý nội bào, nếu hoạt chất không thoát khỏi endosome thì sẽ bị đưa sang lysosome (bào quan phân hủy) nên mất tác dụng."
     },
     {
       "id": "hmq-04-25",
       "chapterIdx": 4,
-      "lessonId": "b-acidbase",
+      "lessonId": "b-lipid",
       "difficulty": "hard",
-      "q": "Áp dụng phương trình Henderson–Hasselbalch (pH = 6,1 + log([HCO₃⁻] / [0,03 × pCO₂])), một bệnh nhân có [HCO₃⁻] = 12 mmol/L và pCO₂ = 26 mmHg sẽ có tỉ lệ [HCO₃⁻]/[CO₂ hòa tan] và pH động mạch xấp xỉ bao nhiêu?",
+      "q": "Hai yêu cầu thiết yếu nhất khi thiết kế hệ mang lipid để vận chuyển hoạt chất an toàn và hiệu quả trong cơ thể là:",
       "options": [
-        "Tỉ lệ ≈ 20,0 và pH ≈ 7,40",
-        "Tỉ lệ ≈ 10,0 và pH ≈ 7,10",
-        "Tỉ lệ ≈ 15,4 và pH ≈ 7,29",
-        "Tỉ lệ ≈ 25,1 và pH ≈ 7,50"
+        "Kiểm soát giải phóng, hỗ trợ thoát endosome và không bị tan sớm trong cơ thể",
+        "Tan hoàn toàn ngay khi vào máu và giữ nguyên hoạt chất trong lysosome",
+        "Tạo kết tủa thuận nghịch với amonium sulfat và tách theo khối lượng phân tử",
+        "Chứa 100% lipid đơn giản không phân cực và không có thành phần tạo màng"
       ],
-      "answer": 2,
-      "why": "Nồng độ CO₂ hòa tan = 0,03 × 26 = 0,78 mmol/L. Tỉ lệ = 12 / 0,78 ≈ 15,4. Ta có log(15,4) ≈ 1,19, nên pH ≈ 6,1 + 1,19 = 7,29 (bình thường 24 / 1,2 = 20 → pH = 7,40)."
+      "answer": 0,
+      "why": "Thiết kế hệ mang lipid cần kiểm soát giải phóng hoạt chất, hỗ trợ thoát endosome và đảm bảo không bị tan/phá vỡ sớm trong cơ thể."
     },
     {
       "id": "hmq-04-26",
       "chapterIdx": 4,
-      "lessonId": "b-acidbase",
+      "lessonId": "b-lipid",
       "difficulty": "hard",
-      "q": "Kết hợp công thức Winter (pCO₂ dự kiến = 1,5 × HCO₃⁻ + 8 ± 2 mmHg) và khoảng trống anion (AG) cho ca bệnh có pH = 7,29, HCO₃⁻ = 12 mmol/L, pCO₂ = 26 mmHg, Na⁺ = 140 mmol/L, Cl⁻ = 104 mmol/L. Kết luận đúng nhất là gì?",
+      "q": "Tại sao việc đóng gói các hoạt chất chống ung thư có độc tính cao vào trong liposome lại có lợi thế trong ứng dụng y sinh?",
       "options": [
-        "Toan hô hấp cấp chưa bù; AG bình thường gợi ý mất HCO₃⁻ qua tiêu chảy",
-        "Kiềm chuyển hóa kèm bù trừ hô hấp chưa đủ; AG giảm sâu bất thường",
-        "Toan chuyển hóa kèm kiềm hô hấp chồng lấp; AG = 10 mmol/L",
-        "Toan chuyển hóa tăng AG (AG = 24 mmol/L) với bù trừ hô hấp ĐỦ (Winter dự kiến 24–28 mmHg)"
+        "Vì liposome biến hoạt chất độc thành acid amin thơm tham gia phản ứng Lowry",
+        "Vì liposome có lõi nước được bao bởi màng kép giúp gói và vận chuyển hoạt chất vào cơ thể",
+        "Vì liposome tự thay thế thụ thể LDL và thụ thể ApoE ngay trên màng hồng cầu",
+        "Vì liposome cắt đứt liên kết peptide của độc chất trước khi tiếp cận tế bào"
       ],
-      "answer": 3,
-      "why": "pH và HCO₃⁻ cùng giảm → toan chuyển hóa. Công thức Winter cho pCO₂ dự kiến = 1,5 × 12 + 8 ± 2 = 26 ± 2 mmHg (24–28 mmHg), khớp với pCO₂ = 26 → bù trừ hô hấp đủ. AG = 140 − (104 + 12) = 24 mmol/L (> 12) → tăng AG (toan lactic, suy thận, ngộ độc...)."
+      "answer": 1,
+      "why": "Liposome có lớp màng kép phospholipid bao khoang nước nên có thể gói thuốc (như hoạt chất chống ung thư độc tính cao), peptide, protein để vận chuyển an toàn hơn."
     },
     {
       "id": "hmq-05-01",
